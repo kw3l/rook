@@ -91,10 +91,10 @@ function drawReview(rv, root) {
   list.innerHTML = (off ? '<span class="no">1</span><span></span>' : '') + r.moves.map((m, i) => `${(i + off) % 2 ? '' : `<span class="no">${(i + off) / 2 + 1}</span>`}<button data-ply="${i + 1}" class="${m.mark}">${esc(m.san)}${MARKS[m.mark][0] ? `<em>${MARKS[m.mark][0]}</em>` : ''}</button>`).join('');
 
   const bd = $('.bd', root);
-  const look = state.looks.living.some((b) => b.id === state.settings.board) && { ...boardLook(), id: state.settings.board };
+  const look = boardLook();
   const still = boardLook().c;
   bd.style.background = `repeating-conic-gradient(${still[1]} 0 25%, ${still[0]} 0 50%) 0 0 / 25% 25%`;
-  if (look) rv.living = RookBoards.mount(bd, look.id, { motion: motionOn(), look });
+  rv.living = RookBoards.mount(bd, shaderOf(state.settings.board), { motion: motionOn(), look });
 
   const slip = (m, k) => ['blunder', 'mistake'].includes(m.mark) && ((k + off) % 2 === 0) === (g.color === 'white'); // yours
   root.onclick = (e) => {

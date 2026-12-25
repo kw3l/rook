@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('rook', {
   back: () => ipcRenderer.send('nav:back'),
   forward: () => ipcRenderer.send('nav:forward'),
   reload: () => ipcRenderer.send('nav:reload'),
+  pick: (on) => ipcRenderer.send('pick', on),
+  onPicking: on('picking'),
   setPanel: (open) => ipcRenderer.send('panel', open),
   setPage: (open) => ipcRenderer.send('page', open),
   onClosePage: on('page:close'),

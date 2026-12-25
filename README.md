@@ -42,17 +42,19 @@ all of it, in chess.com's pages and in Rook's own. One more gives you chess.com'
 
 - **Colours**: the page, the buttons, the squares and the last move, with a picker or a colour code.
 - **Light**: drag two lights to where they should shine from, and set their colour, strength and size.
-- **Effects**: how strong and how fast the board reacts. Any effect can be off.
+- **Effects**: how strong, wide and fast the board's effects are, on any board. Each can be off, or all at once.
+- **Buttons**: show or hide nearly forty parts of chess.com's pages, from Flip board to ratings. Anything else you can point at
+  and hide, and bring back later.
 - **Parts**: boards, clocks, fifteen piece sets and five icon sets, in any combination, and your own CSS.
 
 Save the result as a theme of your own, or press **Copy to share** and send it to someone. They press
 **Paste a theme**. Such a text can only hold colours, numbers and a name.
 
-## Living boards
+## Boards that show the move
 
-Five boards are drawn live underneath chess.com's own pieces and answer each move for under a second: a streak to
-where the piece went, a burst when something is taken, a red glow under a king in check, and a lit edge on the side
-whose turn it is.
+Every board, chess.com's own included, can show a streak to where the piece went, a burst when something is taken, a red
+glow under a king in check, and a lit edge on the side whose turn it is. Plain boards keep solid squares and quiet
+effects. Five living boards also have a surface that moves for under a second after each move.
 
 ![Four of the living boards playing the same moves](docs/boards.webp)
 
@@ -163,7 +165,7 @@ installed until you press it, and never during a live game.
 | Aurora | Northern lights | A fold runs through them |
 
 
-There are seven still boards as well. The movement can be switched on for live games in Look. Rook follows Windows'
+There are eight plain boards as well, chess.com's own among them. The movement can be switched on for live games in Look. Rook follows Windows'
 setting for reduced motion.
 
 </details>
@@ -225,7 +227,8 @@ src/main.js           window, pages, game tabs, tray, notifications
 src/themes.js         themes: their colours, light, and the board and clock they bring
 src/looks.js          clocks, boards, pieces, sizing and the restyle
 src/icons.js          icon sets
-src/site/             runs in chess.com's pages: clocks, living boards, game state
+src/parts.js          the parts of chess.com's pages you can hide
+src/site/             runs in chess.com's pages: clocks, boards and effects, game state
 src/shell/            Rook's own interface: top bar, panels, theme editor, statistics, reviews
 src/stats.js          chess.com's public API
 src/engine.js         downloads and runs Stockfish
@@ -241,6 +244,11 @@ Rook restyles the live site, so a change at chess.com can break part of it. If s
 that part back to chess.com's own in Look and open an issue.
 
 </details>
+
+## Contributing
+
+Ideas, bug reports and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to run Rook and lists small things
+to start with, such as a new board or theme.
 
 ## Credits
 

@@ -259,8 +259,7 @@ const motionOn = () => Boolean(state.settings.motion) && !calm.matches;
 function renderLook() {
   const { clocks, living, boards, pieces } = state.looks;
   const pick = (key, id, name, inner) => `<button class="pick" data-key="${key}" data-id="${id}" title="${esc(name)}">${inner}<span>${esc(name)}</span></button>`;
-  const board = ([light, dark]) => `background:url(&quot;data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' shape-rendering='crispEdges'><path fill='${light}' d='M0 0h4v4H0z'/><path fill='${dark}' d='M1 0h1v1H1zM3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1zM3 2h1v1H3zM0 3h1v1H0zM2 3h1v1H2z'/></svg>`)}&quot;)`;
-  $('#look-board').innerHTML = boards.map((b) => pick('board', b.id, b.name, `<i class="sw sq ${b.c ? '' : 'own'}" style="${b.c ? board(b.c) : ''}"></i>`)).join('');
+  $('#look-board').innerHTML = boards.map((b) => pick('board', b.id, b.name, `<i class="sw live"><canvas width="224" height="168" data-live="${b.id}"></canvas></i>`)).join('');
   $('#look-living').innerHTML = living.map((b) => pick('board', b.id, b.name, `<i class="sw live"><canvas width="300" height="222" data-live="${b.id}"></canvas></i>`)).join('');
   $('#look-icons').innerHTML = state.looks.icons.map((s) => pick('icons', s.id, s.name, `<i class="sw ic ${s.samples ? '' : 'own'}">${s.samples?.join('') ?? ''}</i>`)).join('');
   $('#look-pieces').innerHTML = pieces.map((p) => pick('pieces', p.id, p.name, `<i class="sw sq pc ${p.img ? '' : 'own'}">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : ''}</i>`)).join('');
@@ -277,18 +276,49 @@ function renderLook() {
   $('.plain[data-theme-id]').onclick = () => useTheme('classic');
   renderThemes();
   wireStudio();
+  wireParts();
   for (const c of document.querySelectorAll('.pick [data-live]')) onShow(c.closest('.pick'), () => showBoard(c));
   for (const b of document.querySelectorAll('.pick')) b.onclick = () => { state.settings[b.dataset.key] = b.dataset.id; const patch = { [b.dataset.key]: b.dataset.id, ...partOfMine(b.dataset.key, b.dataset.id) }; syncLook(); rook.setSettings(patch); };
-  for (const i of document.querySelectorAll('[data-look]')) i.onchange = () => { state.settings[i.dataset.look] = i.checked; samples.forEach(rest); rook.setSettings({ [i.dataset.look]: i.checked }); };
+  for (const i of document.querySelectorAll('[data-look]')) i.onchange = () => { state.settings[i.dataset.look] = i.checked; samples.forEach(rest); rook.setSettings({ [i.dataset.look]: i.checked }); if (i.dataset.look === 'effects') { drawBoards(); syncStudio(); playDemo(); } };
   syncLook();
 }
 
+// ---- chess.com's buttons: a tick for each part, and the ones you pointed at
+
+const TICK = '<span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>';
+function wireParts() {
+  const row = (attr, name) => `<label class="row-toggle"><input type="checkbox" ${attr}>${TICK}<span>${esc(name)}</span></label>`;
+  $('#parts').innerHTML = `${row('data-look="words"', 'Words on game buttons')}${row('data-look="inSight"', 'Always show the buttons beside the board')}`
+    + state.looks.parts.map((g) => `<p class="group">${esc(g.name)}</p><div class="ticks">${g.parts.map((p) => row(`data-part="${p.id}"`, p.name)).join('')}</div>`).join('');
+  const set = (patch) => { Object.assign(state.settings, patch); syncParts(); rook.setSettings(patch); };
+  for (const i of document.querySelectorAll('[data-part]')) i.onchange = () => set({ hide: i.checked ? state.settings.hide.filter((x) => x !== i.dataset.part) : [...state.settings.hide, i.dataset.part] });
+  $('#show-all').onclick = () => set({ hide: [], hidden: [] });
+  $('#hidden-own').onclick = (e) => { const b = e.target.closest('button'); if (b) set({ hidden: state.settings.hidden.filter((_x, i) => i !== Number(b.dataset.at)) }); };
+  $('#pick').onclick = () => rook.pick($('#pick').getAttribute('aria-pressed') !== 'true');
+  rook.onPicking((on) => {
+    $('#pick').setAttribute('aria-pressed', String(on));
+    $('#pick').textContent = on ? 'Done' : 'Point at something to hide';
+    showHint({ text: on ? 'Click what you want to hide. ↑ takes more, ↓ less, Esc stops.' : '', ms: on ? 6e5 : 0 });
+  });
+}
+function syncParts() {
+  const { hide, hidden } = state.settings;
+  for (const i of document.querySelectorAll('[data-part]')) i.checked = !hide.includes(i.dataset.part);
+  $('#hidden-own').innerHTML = hidden.length ? `<p class="group">Hidden by you</p>${hidden.map((h, i) => `<div class="gone"><span title="${esc(h.name)}">${esc(h.name)}</span><button data-at="${i}" aria-label="Show ${esc(h.name)}">Show</button></div>`).join('')}` : '';
+  const n = hide.length + hidden.length;
+  $('#show-all').hidden = !n;
+  $('[data-fold="parts"] em').textContent = n ? `${n} hidden` : '';
+}
+
 /** The chosen board's colours; chess.com's own when that's what you picked. */
-const CHESSCOM = { c: ['#ebecd0', '#739552'], light: '#8fe04a' };
+const CHESSCOM = { c: ['#ebecd0', '#739552'], light: '#ffffff' };
+/** How RookBoards draws it: a surface of its own, or plain squares. */
+const shaderOf = (id) => (state.looks.living.some((b) => b.id === id) ? id : 'flat');
+const NO_FX = { move: 0, trail: 0, burst: 0, check: 0, edge: 0 };
 /** A board in the colours and effects in use; `own` are colours chosen for it. */
 const boardLook = (id = state.settings.board, own = state.settings.edits?.[state.settings.theme]?.board) => {
   const b = [...state.looks.living, ...state.looks.boards].find((x) => x.id === id);
-  return { ...(b?.c ? b : CHESSCOM), ...(own?.id === id ? { c: own.c, light: own.light, own: true } : {}), fx: state.settings.fx };
+  return { ...(b?.c ? b : CHESSCOM), ...(own?.id === id ? { c: own.c, light: own.light, own: true } : {}), fx: { ...state.settings.fx, ...(state.settings.effects ? {} : NO_FX) } };
 };
 
 function syncLook() {
@@ -300,6 +330,7 @@ function syncLook() {
     $(`[data-fold="${key}"] em`).textContent = list.find((x) => x.id === state.settings[key])?.name ?? '';
   }
   document.documentElement.style.setProperty('--square', boardLook().c[1]);
+  syncParts();
   syncStudio();
 }
 
@@ -324,7 +355,7 @@ function showClock(face) {
 /** A sample in the panel: a theme's card shows that theme's own board colours. */
 const lookOf = (canvas) => { const t = state.themes.find((x) => x.id === canvas.dataset.of); return t ? boardLook(canvas.dataset.live, t.look) : boardLook(canvas.dataset.live); };
 function drawBoards() {
-  for (const c of document.querySelectorAll('[data-live]')) RookBoards.sample(c.dataset.live, c, lookOf(c));
+  for (const c of document.querySelectorAll('[data-live]')) RookBoards.sample(shaderOf(c.dataset.live), c, lookOf(c));
 }
 function showBoard(canvas) {
   if (!motionOn()) return;
@@ -332,7 +363,7 @@ function showBoard(canvas) {
   const t0 = performance.now();
   const step = (now) => {
     const age = Math.max(0, now - t0) / 1000;
-    RookBoards.sample(canvas.dataset.live, canvas, lookOf(canvas), age * 1000 < RookBoards.LIVELY ? age : null);
+    RookBoards.sample(shaderOf(canvas.dataset.live), canvas, lookOf(canvas), age * 1000 < RookBoards.LIVELY ? age : null);
     if (age * 1000 < RookBoards.LIVELY) canvas._frame = requestAnimationFrame(step);
   };
   canvas._frame = requestAnimationFrame(step);

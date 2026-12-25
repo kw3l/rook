@@ -303,7 +303,7 @@ body.live #update { display: none; }
 .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
 .scene { display: block; min-width: 0; text-align: left; }
 .scene .view { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px #ffffff1f; }
-.scene :is(canvas, .flat) { position: absolute; left: 9%; top: 15%; height: 70%; aspect-ratio: 1; border-radius: 1px; box-shadow: 0 0 0 1px #0006; }
+.scene canvas { position: absolute; left: 9%; top: 15%; height: 70%; aspect-ratio: 1; border-radius: 1px; box-shadow: 0 0 0 1px #0006; }
 .slab { position: absolute; right: 7%; top: 15%; bottom: 15%; width: 32%; padding: 7px 6px; border-radius: 2px; background: color-mix(in srgb, var(--f) 62%, transparent); box-shadow: inset 0 0 0 1px #ffffff14; }
 .slab > i { display: block; height: 3px; margin-bottom: 5px; border-radius: 1px; background: #ffffff38; } .slab > i:nth-child(2) { width: 72%; } .slab > i:nth-child(3) { width: 86%; }
 .slab > b { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 9px; border-radius: 1.5px; background: var(--k); }
@@ -365,6 +365,14 @@ body.live #update { display: none; }
 .fold summary svg { width: 14px; height: 14px; color: var(--sub); transition: rotate var(--quick); } .fold[open] summary svg { rotate: 90deg; }
 .fold summary:hover :is(em, svg) { color: var(--ink); } .fold summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 4px; }
 .fold-in { padding: 4px 2px 16px; } .fold-in .caption { margin: 12px 0; }
+
+#fx-reset { margin: 12px 0 8px; }
+/* chess.com's buttons */
+.ticks { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; } .ticks .row-toggle, #parts > .row-toggle { height: 32px; }
+.ticks .row-toggle > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#parts { margin-top: 10px; } #show-all { margin-top: 14px; }
+.gone { display: flex; align-items: center; gap: 10px; height: 32px; font-size: 13px; color: var(--soft); } .gone span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gone button { height: 24px; padding: 0 10px; border-radius: var(--r-sm); font-size: 12px; font-weight: 520; color: var(--sub); box-shadow: var(--ring); } .gone button:hover { color: var(--ink); background: #ffffff0a; }
 
 /* while you play someone: no second clock and a quieter bar */
 #hint { margin-right: 10px; font-size: 13px; font-weight: 520; color: var(--ink); white-space: pre; }

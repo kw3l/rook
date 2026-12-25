@@ -11,6 +11,7 @@ if (process.env.ROOK_PROFILE) app.setPath('userData', path.join(app.getPath('app
 const store = require('./store');
 const themes = require('./themes');
 const looks = require('./looks');
+const parts = require('./parts');
 const icons = require('./icons');
 const { createReviews } = require('./review');
 const { dailyGames } = require('./daily');
@@ -57,6 +58,7 @@ let win = null;
 let frame = null; // holds chess.com's pages and cuts off what the side panel covers
 let tray = null;
 let panelOpen = false;
+let picking = false; // you're pointing at parts of the page to hide them
 let page = false; // one of Rook's own pages (stats, a review) is up instead of chess.com
 let quitting = false;
 
@@ -648,6 +650,15 @@ function applyLook() {
   }
 }
 
+/** Pointing at parts of chess.com's page to hide them (see site/pick.js), until you press Done or Esc. */
+function setPicking(next) {
+  if (picking === next) return;
+  picking = next;
+  for (const { view } of views.values()) view.webContents.send('site:pick', picking);
+  send('picking', picking);
+  if (picking) cur()?.focus();
+}
+
 // ---------------------------------------------------------------- shortcuts
 
 function setZoom(z) {
@@ -659,6 +670,7 @@ function setZoom(z) {
 
 function onKey(e, input) {
   if (input.type !== 'keyDown') return;
+  if (picking && input.key === 'Escape') { e.preventDefault(); setPicking(false); return; }
   const ctrl = input.control || input.meta;
   const key = input.key.toLowerCase();
   const wc = cur();
@@ -872,13 +884,21 @@ function wireIpc() {
   }));
 
   const entryOf = (wc) => [...views.values()].find((e) => e.view.webContents === wc);
-  ipcMain.on('site:init', (e) => { siteLook ??= looks.forSite(store.all()); e.returnValue = { ...siteLook, visible: entryOf(e.sender)?.shown !== false }; });
+  ipcMain.on('site:init', (e) => { siteLook ??= looks.forSite(store.all()); e.returnValue = { ...siteLook, visible: entryOf(e.sender)?.shown !== false, picking }; });
   ipcMain.on('site:game', (e, r) => { const entry = e.senderFrame === e.sender.mainFrame && entryOf(e.sender); const clean = cleanReport(r); if (entry && clean !== undefined) onGameReport(entry, clean); });
   ipcMain.on('site:size', (e, size) => { // the board's corner was dragged
     if (!entryOf(e.sender) || typeof size !== 'number') return;
     store.set({ boardSize: looks.sizeOf(size) });
     applyLook();
   });
+  ipcMain.on('site:hide', (e, part) => { // you pointed at it
+    if (!picking || !entryOf(e.sender)) return;
+    store.set({ hidden: parts.tidyOwn([...store.get('hidden'), part]) });
+    applyLook();
+    send('settings', store.all());
+  });
+  ipcMain.on('site:pick:end', (e) => { if (entryOf(e.sender)) setPicking(false); });
+  on('pick', (_e, next) => setPicking(Boolean(next)));
   ipcMain.on('site:heading', (e, url) => { const entry = entryOf(e.sender); if (entry && entry.id === active && typeof url === 'string') prepare('link', url); });
   ipcMain.on('site:after', (e, key) => { // N or R after a game
     const entry = entryOf(e.sender);
@@ -902,11 +922,12 @@ function wireIpc() {
     pushGames();
     if (page) win.webContents.focus(); else cur()?.focus();
   });
-  on('panel', (_e, open) => { panelOpen = Boolean(open); layout(); });
+  on('panel', (_e, open) => { panelOpen = Boolean(open); if (!open) setPicking(false); layout(); });
 
   on('settings:set', (_e, partial) => {
     const prev = store.all();
     store.set(partial);
+    if ('hide' in partial || 'hidden' in partial) store.set({ hide: parts.tidyHide(store.get('hide')), hidden: parts.tidyOwn(store.get('hidden')) });
     if (['edits', 'mine', 'fx'].some((k) => k in partial)) store.set(looks.tidy(store.all()));
     if ('zoom' in partial) setZoom(Number(partial.zoom) || 1);
     if (looks.KEYS.some((k) => k in partial && partial[k] !== prev[k])) applyLook();
@@ -971,7 +992,7 @@ app.whenReady().then(() => {
   session.defaultSession.webRequest.onBeforeRequest({ urls: AD_PATTERNS }, (_d, cb) => cb({ cancel: Boolean(store.get('blockAds')) }));
 
   // Clock faces and living boards, ready before each page's own preload runs.
-  for (const f of ['clock.js', 'boards.js']) session.defaultSession.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'site', f) });
+  for (const f of ['clock.js', 'boards.js', 'pick.js']) session.defaultSession.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'site', f) });
 
   firefoxLogin.tidy();
   store.set(looks.repair(store.all()));

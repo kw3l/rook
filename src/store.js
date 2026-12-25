@@ -11,12 +11,17 @@ const DEFAULTS = {
   icons: 'line',
   edits: {}, // changes made to a theme, by its id
   mine: [], // themes of your own
-  fx: { move: 1, trail: 1, burst: 1, check: 1, edge: 1, speed: 1 }, // living boards
+  effects: true, // on any board
+  fx: { surface: 1, move: 1, trail: 1, width: 1, stay: 1, burst: 1, check: 1, edge: 1, speed: 1 }, // how strong each is
   fitBoard: true,
   boardSize: 1, // the share of the room it has, set by dragging its corner
   motion: true,
   liveMotion: false, // boards hold still in live games against people
   restyle: true,
+  words: true, // the word on Resign, Undo and the like, which chess.com shows as bare icons
+  inSight: true, // the buttons beside the board, which chess.com shows only under the pointer
+  hide: [], // parts of chess.com's pages you don't want to see, by id (parts.js)
+  hidden: [], // and the ones you pointed at: { css, name }
   username: '',
   minimizeToTray: true,
   notifications: true,
@@ -33,6 +38,8 @@ const DEFAULTS = {
 const file = path.join(app.getPath('userData'), 'settings.json');
 let data = { ...DEFAULTS };
 try { data = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch { /* first run */ }
+
+if (data.restyle === false && !fs.readFileSync(file, 'utf8').includes('"words"')) data.words = false; // it was part of the restyle before
 
 let timer = null;
 function flush() {

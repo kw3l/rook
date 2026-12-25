@@ -44,13 +44,12 @@ function renderThemes() {
   if (drawn !== cards.map(look).join('|')) {
     drawn = cards.map(look).join('|');
     $('#look-theme').innerHTML = cards.map((t) => {
-      const live = state.looks.living.some((b) => b.id === t.board);
-      return `<button class="scene" data-theme-id="${t.id}" title="${esc(t.own ? t.name : t.note)}"><i class="view">${live ? `<canvas width="224" height="224" data-live="${t.board}" data-of="${t.id}"></canvas>` : '<i class="flat"></i>'}<i class="slab"><i></i><i></i><i></i><b></b></i></i><span>${esc(t.name)}<small></small></span></button>`;
+      return `<button class="scene" data-theme-id="${t.id}" title="${esc(t.own ? t.name : t.note)}"><i class="view"><canvas width="224" height="224" data-live="${t.board}" data-of="${t.id}"></canvas><i class="slab"><i></i><i></i><i></i><b></b></i></i><span>${esc(t.name)}<small></small></span></button>`;
     }).join('');
     for (const b of $('#look-theme').children) {
       b.onclick = () => useTheme(b.dataset.themeId);
       const canvas = b.querySelector('canvas');
-      if (canvas) onShow(b, () => showBoard(canvas));
+      onShow(b, () => showBoard(canvas));
     }
   }
   for (const t of cards) {
@@ -59,9 +58,8 @@ function renderThemes() {
     const slab = card.querySelector('.slab');
     slab.style.setProperty('--f', t.face); slab.style.setProperty('--k', t.lit);
     card.querySelector('small').textContent = t.edited && !t.own ? ' · changed' : '';
-    const canvas = card.querySelector('canvas'), flat = card.querySelector('.flat');
-    if (canvas) RookBoards.sample(canvas.dataset.live, canvas, lookOf(canvas));
-    if (flat) flat.setAttribute('style', `background:${fourByFour(boardLook(t.board, t.look).c).replaceAll('&quot;', '"')}`);
+    const canvas = card.querySelector('canvas');
+    RookBoards.sample(shaderOf(canvas.dataset.live), canvas, lookOf(canvas));
   }
   syncStudio();
 }
@@ -193,17 +191,17 @@ function playDemo() {
   clearTimeout(replay);
   replay = setTimeout(() => {
     if (!demo) return;
-    demo.setLook(boardLook(demo.id));
+    demo.setLook(boardLook());
     demo.clear(); demo.check(null); demo.turn(null);
     demo.land(4.5, .5, { from: [1.5, 2.5], capture: true }); demo.check([6.5, 1.5]); demo.turn('top');
   }, 120);
 }
 function syncDemo() {
   const on = state.panel === 'themes' && $('[data-fold="effects"]').open;
-  const id = state.looks.living.some((b) => b.id === state.settings.board) ? state.settings.board : 'graphite';
+  const id = shaderOf(state.settings.board);
   if (demo && (!on || demo.id !== id || !demo.canvas.isConnected)) { demo.destroy(); demo = null; }
   if (!on || demo) return;
-  demo = RookBoards.mount($('.demo > div'), id, { motion: motionOn(), look: boardLook(id) });
+  demo = RookBoards.mount($('.demo > div'), id, { motion: motionOn(), look: boardLook() });
   playDemo();
 }
 
@@ -234,6 +232,7 @@ function wireStudio() {
     };
   }
   $('[data-fold="effects"]').addEventListener('toggle', syncDemo);
+  $('#fx-reset').onclick = () => { push({ fx: Object.fromEntries(Object.keys(state.settings.fx).map((k) => [k, 1])) }); syncStudio(); playDemo(); };
   $('#theme-paste').onclick = async () => {
     const got = await rook.pasteTheme();
     if (!got) { toast('Copy a theme first: it starts with ROOK1'); return; }
@@ -264,6 +263,10 @@ function syncStudio() {
     if (input !== busy || performance.now() - editedAt > 400) input.value = v * 100;
     showSlide(input, v);
   }
+  const plain = shaderOf(state.settings.board) === 'flat';
+  for (const k of document.querySelectorAll('[data-for="surface"]')) k.hidden = plain;
+  $('#fx').hidden = !state.settings.effects;
+  $('[data-fold="effects"] em').textContent = state.settings.effects ? '' : 'Off';
   for (const l of document.querySelectorAll('.lamp')) { const at = lampAt(Number(l.dataset.lamp)); if (at.c) { placeLamp(l, at.x, at.y); l.style.setProperty('--c', at.c); } }
   $('.pad-in').style.background = t.scene;
   $('.pad-in > i').setAttribute('style', `background:${fourByFour(boardLook().c).replaceAll('&quot;', '"')}`);

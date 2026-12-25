@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const themes = require('./themes');
+const parts = require('./parts');
 const icons = require('./icons');
 
 const font = (file) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(__dirname, '..', 'assets', 'fonts', file)).toString('base64')}) format("woff2")`;
@@ -16,7 +17,7 @@ const CLOCKS = [
 
 // `c`: light and dark square. The dark ones stay in the middle, so black pieces show as well as white ones.
 // `light`: the last move, in a hue neither square has.
-// Living boards are drawn by site/boards.js.
+// The living ones have a surface that moves (site/boards.js); the others are plain squares. Both have the effects.
 const LIVING = [
   { id: 'tide', name: 'Tide', c: ['#dde8f1', '#5f8db3'], light: '#19c3ff' },
   { id: 'dusk', name: 'Dusk', c: ['#f0e6e4', '#b05a5e'], light: '#ff9a3d' },
@@ -64,8 +65,13 @@ function boardOf(s, theme) {
 }
 
 // How strong each effect of a living board is, and how fast they pass. 1 is as designed.
-const FX = { move: 1, trail: 1, burst: 1, check: 1, edge: 1, speed: 1 };
-const fxOf = (fx) => Object.fromEntries(Object.entries(FX).map(([k, v]) => [k, Number.isFinite(fx?.[k]) ? Math.min(2, Math.max(k === 'speed' ? .5 : 0, fx[k])) : v]));
+const FX = { surface: 1, move: 1, trail: 1, width: 1, stay: 1, burst: 1, check: 1, edge: 1, speed: 1 };
+const fxOf = (fx) => Object.fromEntries(Object.entries(FX).map(([k, v]) => [k, Number.isFinite(fx?.[k]) ? Math.min(2, Math.max({ speed: .5, width: .2 }[k] ?? 0, fx[k])) : v]));
+
+/** How a board is drawn (site/boards.js): its own surface, plain squares, or only effects over chess.com's picture. */
+const shaderOf = (b) => (LIVING.some((l) => l.id === b.id) ? b.id : b.c ? 'flat' : 'clear');
+const NO_FX = { move: 0, trail: 0, burst: 0, check: 0, edge: 0 };
+const OVER_SITE = { c: ['#eeeeee', '#888888'], light: '#ffffff' }; // the squares aren't drawn; white suits any board there
 
 function boardCss(b) {
   if (!b?.c) return '';
@@ -143,10 +149,8 @@ h1, h2, h3, [class*="cc-heading"], [class*="cc-sidebar-header-title"] { font-wei
 .captured-pieces { zoom: 1.2; }
 .captured-pieces [class*="captured-pieces-b-"] { filter: drop-shadow(0 0 .6px #fff) drop-shadow(0 0 .6px #ffffffb0); }
 .captured-pieces-score { color: #ffffffc7 !important; font-weight: 600; }
-[class*="cc-sidebar-header-feature-icon"] { display: none !important; }
 .bot-speech-content-botMessage { background: var(--rk-face) !important; color: var(--rk-ink) !important; border-radius: 4px !important; box-shadow: inset 0 0 0 1px #ffffff14; }
-.bot-speech-content-botMessage * { color: inherit !important; } .bot-speech-content-tip-path { fill: var(--rk-face) !important; }
-${GAME_BUTTONS}`;
+.bot-speech-content-botMessage * { color: inherit !important; } .bot-speech-content-tip-path { fill: var(--rk-face) !important; }`;
 }
 
 // The space ads leave behind once their hosts are blocked.
@@ -169,29 +173,31 @@ function forSite(s) {
   const theme = themes.current(s);
   const t = themes.tokens(theme);
   const board = boardOf(s, theme);
-  const living = LIVING.some((b) => b.id === board.id);
+  const shader = shaderOf(board);
+  const drawn = s.effects || LIVING.some((b) => b.id === board.id);
   // On its own theme a board casts that theme's colour; any other board casts the colour of its dark squares.
   const dark = board.c && themes.lch(board.c[1]);
   const cast = (theme.cast && board.id === themes.THEMES.find((x) => x.cast === theme.cast)?.board && !theme.edits.board) || !dark ? theme.cast : [.62, Math.min(.14, dark[1] * 1.4), dark[2]];
   const size = sizeOf(s.boardSize);
   // Colours (and the board's size) are apart from the rest, so that picking one replaces a few lines and not the fonts and pictures.
-  const tint = [themes.siteCss(theme, cast), `:root { --rk-face: ${t.face}; --rk-ink: #f3f4f6; --rk-lit: ${t.lit}; --rk-lit-ink: ${t.litInk}; }\n`, boardCss(board), s.fitBoard ? fit(size) : ''].join('');
+  const tint = [themes.siteCss(theme, cast), `:root { --rk-face: ${t.face}; --rk-ink: #f3f4f6; --rk-lit: ${t.lit}; --rk-lit-ink: ${t.litInk}; }\n`, boardCss(board), s.fitBoard ? fit(size) : '', parts.siteCss(s)].join('');
   const clock = CLOCKS.some((c) => c.id === s.clock) ? s.clock : CLOCKS[0].id;
   const css = [
     FONTS,
     // chess.com fades its background in on every page load.
     'html, body { transition: none !important; }\n',
     s.restyle ? restyleCss(t) : '',
+    s.words ? GAME_BUTTONS : '',
     icons.siteCss(s.icons),
     pieceCss(s.pieces),
     clock === 'site' ? '' : `${CLOCK_CSS}\n${CLOCK_HOSTS}`,
     s.motion ? MOTION : '',
     s.blockAds ? NO_ADS : '',
   ].join('');
-  return { css, tint, own: s.customCss || '', size: s.fitBoard ? size : null, room: ROOM, clock, motion: s.motion, liveMotion: s.liveMotion, living: living ? board.id : null, board: living ? { ...board, fx: fxOf(s.fx) } : null };
+  return { css, tint, own: s.customCss || '', size: s.fitBoard ? size : null, room: ROOM, clock, motion: s.motion, liveMotion: s.liveMotion, living: drawn ? shader : null, board: drawn ? { ...(shader === 'clear' ? OVER_SITE : {}), ...board, fx: { ...fxOf(s.fx), ...(s.effects ? {} : NO_FX) } } : null };
 }
 
-const summary = () => ({ clocks: CLOCKS, living: LIVING, boards: BOARDS, icons: icons.summary(), pieces: PIECES.map((p) => ({ ...p, img: p.id === 'site' ? null : pieceUrl(p.id, 'wn') })) });
+const summary = () => ({ parts: parts.summary(), clocks: CLOCKS, living: LIVING, boards: BOARDS, icons: icons.summary(), pieces: PIECES.map((p) => ({ ...p, img: p.id === 'site' ? null : pieceUrl(p.id, 'wn') })) });
 
 const knows = (kind, id) => (kind === 'clock' ? CLOCKS.some((c) => c.id === id) : Boolean(findBoard(id)));
 /** Themes, changes and effects as they may be stored. */
@@ -207,8 +213,10 @@ function repair(s) {
   Object.assign(out, tidy({ mine: s.mine, edits: s.edits, fx: s.fx }));
   if (![...themes.THEMES, ...out.mine].some((t) => t.id === (out.theme ?? s.theme))) out.theme = themes.THEMES[0].id;
   if (!CLOCKS.some((c) => c.id === (out.clock ?? s.clock))) out.clock = CLOCKS[0].id;
+  out.hide = parts.tidyHide(s.hide);
+  out.hidden = parts.tidyOwn(s.hidden);
   if (!findBoard(out.board ?? s.board)) out.board = LIVING[0].id;
   return out;
 }
 
-module.exports = { sizeOf, repair, tidy, share, unshare, forSite, summary, KEYS: ['theme', 'edits', 'mine', 'fx', 'clock', 'board', 'pieces', 'icons', 'motion', 'liveMotion', 'restyle', 'fitBoard', 'boardSize', 'blockAds', 'customCss'] };
+module.exports = { sizeOf, repair, tidy, share, unshare, forSite, summary, KEYS: ['theme', 'edits', 'mine', 'fx', 'clock', 'board', 'pieces', 'icons', 'effects', 'motion', 'liveMotion', 'restyle', 'fitBoard', 'boardSize', 'words', 'inSight', 'hide', 'hidden', 'blockAds', 'customCss'] };

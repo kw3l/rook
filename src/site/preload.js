@@ -1,7 +1,7 @@
 // Runs in every chess.com page before the page itself. It exposes nothing to the page.
 //  1. Inserts Rook's styles before anything is painted, so a page never shows its old colours first.
 //  2. Puts the chosen clock on chess.com's clocks, and a stopwatch on games that have none.
-//  3. Lays a living board under the pieces. Pieces and dragging are never touched. In a live game against a
+//  3. Lays Rook's board, or only its effects, under the pieces. Pieces and dragging are never touched. In a live game against a
 //     person it holds still, and shows only what chess.com shows itself.
 //  4. Lets you drag the board's corner to size it.
 //  5. Reports the game on this page (if any) so Rook can show it in the top bar.
@@ -17,6 +17,9 @@ function start() {
   const insert = (part) => { sheets[part] = look[part] ? webFrame.insertCSS(look[part]) : null; };
   SHEETS.forEach(insert);
   let onScreen = look.visible;
+  const setPicking = globalThis.RookPicker({ onPick: (part) => ipcRenderer.send('site:hide', part), onEnd: () => ipcRenderer.send('site:pick:end') });
+  ipcRenderer.on('site:pick', (_e, on) => setPicking(on));
+  if (look.picking) addEventListener('DOMContentLoaded', () => setPicking(true));
   const BOARDS = 'wc-chess-board, chess-board';
   const mainBoard = () => document.querySelector(BOARDS);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -178,7 +181,7 @@ function start() {
     for (const row of document.querySelectorAll('#board-layout-player-top, #board-layout-player-bottom')) { if (clocks.has(row)) clocks.get(row).draw(); else mountStopwatch(row); }
   }
 
-  // ---------------------------------------------------------------- living boards
+  // ---------------------------------------------------------------- the board and its effects
 
   let living = null; // { board, host, watch }
   let undrawable = null; // a board this PC couldn't draw; not tried again on this page
