@@ -47,6 +47,10 @@ const state = { nav: [], themes: [], settings: {}, panel: null, stats: null, sta
   $('#stats-refresh').onclick = () => loadStats(true);
   for (const b of document.querySelectorAll('#titlebar [data-panel]')) b.onclick = () => togglePanel(b.dataset.panel);
   wireAccount();
+  renderUpdate(init.update);
+  rook.onUpdate(renderUpdate);
+  $('#update').onclick = rook.update;
+  $('#ver-notes').onclick = rook.updateNotes;
 })();
 
 const icons = {}; // name -> svg, in the chosen set
@@ -222,6 +226,26 @@ function renderLogin({ state: phase, text }) {
   if (working && state.panel !== 'settings') togglePanel('settings');
   if (phase === 'done') { toast('Signed in to chess.com'); setTimeout(() => { st.hidden = true; }, 3000); }
   if (phase === 'error') toast(text);
+}
+
+// ------------------------------------------------------------ updates
+
+function renderUpdate({ phase, current, next, percent, error }) {
+  const word = { available: 'Update', downloading: `Updating ${percent}%`, ready: 'Restart to update' }[phase];
+  const bar = $('#update');
+  bar.hidden = !word;
+  bar.textContent = word ?? '';
+  bar.title = `Rook ${next} is out. You have ${current}.`;
+  $('#ver-now').textContent = `Rook ${current}`;
+  $('#ver-text').textContent = error ?? {
+    idle: '', checking: 'Checking…', current: 'You have the latest version.', available: `Rook ${next} is out.`,
+    downloading: `Downloading Rook ${next}…`, ready: `Rook ${next} is ready. It installs when you restart.`,
+  }[phase];
+  const go = $('#ver-go');
+  go.textContent = word ?? 'Check for updates';
+  go.classList.toggle('lit', Boolean(word));
+  go.onclick = word ? rook.update : rook.checkUpdate;
+  for (const b of [bar, go]) b.disabled = phase === 'checking' || phase === 'downloading';
 }
 
 // ------------------------------------------------------------ look

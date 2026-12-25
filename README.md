@@ -14,14 +14,32 @@ games as tabs, a quieter look, boards that react to your moves, deep statistics 
 
 ## Get started
 
-You need Windows 10 or 11 and [Node.js](https://nodejs.org) 22.12 or newer.
+**[Download the installer](https://github.com/kw3l/rook/releases/latest)** (`Rook-Setup-….exe`, about 120 MB) and open
+it. It installs for your Windows account only, needs no administrator rights, and adds Rook to the Start menu and the
+desktop. You need 64-bit Windows 10 or 11.
+
+The installer isn't signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then
+**Run anyway**, if you downloaded it from this page.
+
+To remove Rook, use Windows' own Installed apps list. Your settings and reviews stay in `%APPDATA%\Rook` until you
+delete that folder.
+
+### Updates
+
+Rook looks for a new version after it starts and every six hours. When there is one, **Update** appears in the top
+bar: press it to download, and once more to restart into the new version. Nothing is downloaded or installed until you
+press it, and never during a live game. You can also check by hand, or switch it off, in Settings.
+
+### Run it from the source
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```
 npm install
 npm start
 ```
 
-There is no installer yet.
+`npm run dist` builds the installer into `dist/`.
 
 ## What it does
 
@@ -131,7 +149,8 @@ of Rook only.
 ## Privacy
 
 Rook has no server, no account and no analytics. Settings, statistics and reviews stay on your PC in
-`%APPDATA%\Rook`. It talks to chess.com, and to GitHub once for Stockfish. Common ads and trackers are
+`%APPDATA%\Rook`. It talks to chess.com, and to GitHub to look for updates and to
+download them and Stockfish. Common ads and trackers are
 blocked by default; you can switch that off in Settings.
 
 To websites, Rook identifies itself as Chrome, the browser engine it runs on.
@@ -160,7 +179,7 @@ To websites, Rook identifies itself as Chrome, the browser engine it runs on.
 
 ## How it's built
 
-Electron and plain JavaScript, with no build step.
+Electron and plain JavaScript, with no build step apart from the installer's.
 
 ```
 src/main.js           window, pages, game tabs, tray, notifications
@@ -172,6 +191,7 @@ src/shell/            Rook's own interface: top bar, panels, statistics, reviews
 src/stats.js          chess.com's public API
 src/engine.js         downloads and runs Stockfish
 src/review.js         accuracy, mistakes and best moves
+src/updates.js        looks for new versions and installs them
 src/browser-login.js  sign-in through Edge, Chrome or Brave
 src/firefox-login.js  sign-in through Firefox
 ```
@@ -184,6 +204,7 @@ that part back to chess.com's own in Look and open an issue.
 ## Credits
 
 - [Stockfish](https://stockfishchess.org) (GPL-3.0), downloaded separately and run as its own program
+- [electron-builder and electron-updater](https://www.electron.build) (MIT)
 - [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause)
 - [Phosphor Icons](https://phosphoricons.com) (MIT)
 - [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) (SIL Open Font License)

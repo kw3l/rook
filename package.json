@@ -1,20 +1,23 @@
 {
   "name": "rook",
   "productName": "Rook",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "An unofficial Windows desktop client for chess.com: games as tabs, living boards, deep statistics and Stockfish game reviews.",
   "main": "src/main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "icon": "electron scripts/make-icon.js"
+    "icon": "electron scripts/make-icon.js",
+    "dist": "electron-builder --win --x64 --publish never"
   },
   "license": "MIT",
   "devDependencies": {
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
-    "chess.js": "^1.4.0"
+    "chess.js": "^1.4.0",
+    "electron-updater": "^6.8.11"
   },
   "keywords": [
     "chess",
@@ -28,5 +31,49 @@
     "chess-statistics",
     "themes",
     "webgl"
-  ]
+  ],
+  "author": "kw3l",
+  "homepage": "https://github.com/kw3l/rook",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kw3l/rook.git"
+  },
+  "build": {
+    "appId": "com.rook.desktop",
+    "productName": "Rook",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**",
+      "assets/**",
+      "package.json",
+      "LICENSE"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Rook-Setup-${version}.${ext}",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "kw3l",
+      "repo": "rook"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    }
+  }
 }

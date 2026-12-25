@@ -16,6 +16,7 @@ const { createReviews } = require('./review');
 const { dailyGames } = require('./daily');
 const { AD_PATTERNS } = require('./blocklist');
 const { createStats } = require('./stats');
+const { createUpdates, REPO } = require('./updates');
 const browserLogin = require('./browser-login');
 const firefoxLogin = require('./firefox-login');
 
@@ -502,6 +503,7 @@ function gameMode() {
   const now = inGame();
   if (now) {
     stopReview();
+    updates.pause();
     clearTimeout(soonTimer);
     for (const k of ['play', 'link']) if (ready[k]) { const w = ready[k]; ready[k] = null; destroyEntry(w); }
   }
@@ -703,6 +705,16 @@ async function startReview(urls) {
   return { stopped: false };
 }
 
+// ---------------------------------------------------------------- updates
+
+const releasePage = (version) => openOutside(`https://github.com/${REPO}/releases/tag/v${version}`);
+const updates = createUpdates({
+  onChange: (s) => send('update', s),
+  busy: () => inGame(),
+  enabled: () => store.get('checkUpdates'),
+  openRelease: releasePage,
+});
+
 // ---------------------------------------------------------------- account (sign in with browser)
 
 let signedIn = null;
@@ -824,6 +836,7 @@ function wireIpc() {
     settings: store.all(),
     looks: looks.summary(),
     icons: icons.forShell(store.get('icons')),
+    update: updates.get(),
   }));
 
   const entryOf = (wc) => [...views.values()].find((e) => e.view.webContents === wc);
@@ -884,6 +897,9 @@ function wireIpc() {
   on('review:stop', stopReview);
   on('clipboard', (_e, text) => clipboard.writeText(String(text)));
   on('external', (_e, url) => openOutside(String(url)));
+  on('update:check', () => updates.check(true));
+  on('update:go', () => { if (inGame()) hint('Finish your game first'); else updates.go(); });
+  on('update:notes', () => releasePage(updates.get().next ?? updates.get().current));
   on('login:start', () => startBrowserLogin());
   on('login:cancel', () => loginAbort?.abort());
   on('logout', () => signOutOfRook());
@@ -923,6 +939,7 @@ app.whenReady().then(() => {
   createTray();
 
   setInterval(refreshDaily, 60e3);
+  updates.start();
 
   // Warm the stats cache in the background so the panel opens instantly.
   const user = store.get('username');

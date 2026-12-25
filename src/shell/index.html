@@ -21,6 +21,7 @@
 
     <div class="side right">
       <span id="hint" role="status" hidden></span>
+      <button class="key sm" id="update" hidden></button>
       <button class="key sm lit" id="signin" hidden title="Sign in to chess.com with your browser">Sign in</button>
       <button class="menu" data-panel="stats" title="Stats (Ctrl+Shift+S)"><i data-icon="chart-line-up"></i><span>Stats</span></button>
       <button class="menu" data-panel="themes" title="Look (Ctrl+Shift+T)"><i data-icon="palette"></i><span>Look</span></button>
@@ -92,10 +93,21 @@
         <p class="group">App</p>
         <label class="row-toggle"><input type="checkbox" name="blockAds"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Block ads and trackers</span></label>
         <label class="row-toggle"><input type="checkbox" name="minimizeToTray"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Keep running in the tray</span></label>
+        <label class="row-toggle"><input type="checkbox" name="checkUpdates"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Look for updates</span></label>
 
         <label class="field" style="margin-top:16px"><span>Custom CSS for chess.com</span>
           <textarea name="customCss" rows="6" spellcheck="false" placeholder=".board-layout-sidebar { border-radius: 12px; }"></textarea></label>
       </form>
+
+      <p class="group">Version</p>
+      <div class="version">
+        <div class="acct-row" id="ver-now"></div>
+        <p class="caption" id="ver-text" role="status"></p>
+        <div class="acct-keys">
+          <button class="key" id="ver-go"></button>
+          <button class="key" id="ver-notes">What’s new</button>
+        </div>
+      </div>
 
       <p class="group">Shortcuts</p>
       <dl class="keys">

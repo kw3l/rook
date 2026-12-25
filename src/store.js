@@ -18,6 +18,7 @@ const DEFAULTS = {
   notifications: true,
   flashOnTurn: true,
   blockAds: true,
+  checkUpdates: true,
   startPage: 'https://www.chess.com/play',
   zoom: 1,
   customCss: '',
