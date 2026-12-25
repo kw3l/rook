@@ -30,7 +30,7 @@ const state = { nav: [], themes: [], settings: {}, panel: null, stats: null, sta
   rook.onClosePage(() => closePage(false));
   rook.onGames(renderGames);
   rook.gamesReady();
-  rook.onSettings((s) => { state.settings = s; syncSettingsForm(); syncLook(); });
+  rook.onSettings((s) => { state.settings = keepEdits(s); syncSettingsForm(); syncLook(); });
   rook.onShortcut((name) => (name === 'insights' ? openInsights() : togglePanel(name)));
   rook.onOpenReview((url) => openReview(url, 'game'));
   rook.onLive((live) => { document.body.classList.toggle('live', live); if (live && state.panel) togglePanel(state.panel); });
@@ -87,6 +87,7 @@ function closePage(tell = true) {
 function applyTheme(t) {
   for (const [k, v] of Object.entries(t.vars)) document.documentElement.style.setProperty(k, v);
   document.documentElement.dataset.theme = t.id;
+  if (t.themes) { state.themes = t.themes; if (state.looks) renderThemes(); }
   if (state.looks) syncLook();
 }
 
@@ -169,6 +170,7 @@ function togglePanel(name) {
   for (const b of document.querySelectorAll('#titlebar [data-panel]')) b.classList.toggle('on', b.dataset.panel === state.panel);
   rook.setPanel(Boolean(state.panel));
   if (state.panel === 'themes') drawBoards();
+  syncDemo();
   if (state.panel === 'stats') loadStats(false);
 }
 
@@ -258,11 +260,6 @@ function renderLook() {
   const { clocks, living, boards, pieces } = state.looks;
   const pick = (key, id, name, inner) => `<button class="pick" data-key="${key}" data-id="${id}" title="${esc(name)}">${inner}<span>${esc(name)}</span></button>`;
   const board = ([light, dark]) => `background:url(&quot;data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' shape-rendering='crispEdges'><path fill='${light}' d='M0 0h4v4H0z'/><path fill='${dark}' d='M1 0h1v1H1zM3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1zM3 2h1v1H3zM0 3h1v1H0zM2 3h1v1H2z'/></svg>`)}&quot;)`;
-  // Each theme as a small picture of itself: its light, its board, a panel and the lit key.
-  $('#look-theme').innerHTML = state.themes.filter((t) => t.id !== 'classic').map((t) => {
-    const live = living.find((b) => b.id === t.board), c = (boards.find((b) => b.id === t.board)?.c ?? CHESSCOM.c);
-    return `<button class="scene" data-theme-id="${t.id}" title="${esc(t.note)}"><i class="view" style="background:${t.scene}">${live ? `<canvas width="224" height="224" data-live="${live.id}"></canvas>` : `<i class="flat" style="${board(c)}"></i>`}<i class="slab" style="--f:${t.face};--k:${t.lit}"><i></i><i></i><i></i><b></b></i></i><span>${esc(t.name)}</span></button>`;
-  }).join('');
   $('#look-board').innerHTML = boards.map((b) => pick('board', b.id, b.name, `<i class="sw sq ${b.c ? '' : 'own'}" style="${b.c ? board(b.c) : ''}"></i>`)).join('');
   $('#look-living').innerHTML = living.map((b) => pick('board', b.id, b.name, `<i class="sw live"><canvas width="300" height="222" data-live="${b.id}"></canvas></i>`)).join('');
   $('#look-icons').innerHTML = state.looks.icons.map((s) => pick('icons', s.id, s.name, `<i class="sw ic ${s.samples ? '' : 'own'}">${s.samples?.join('') ?? ''}</i>`)).join('');
@@ -277,22 +274,22 @@ function renderLook() {
     onShow(host.closest('.pick'), () => showClock(face));
   }
   drawBoards();
-  // A theme brings its own board and clock. Either can be changed afterwards.
-  for (const b of document.querySelectorAll('[data-theme-id]')) b.onclick = () => {
-    const { id: theme, board, clock } = state.themes.find((t) => t.id === b.dataset.themeId);
-    Object.assign(state.settings, { theme, board, clock });
-    syncLook();
-    rook.setSettings({ theme, board, clock });
-  };
-  for (const c of document.querySelectorAll('[data-live]')) onShow(c.closest('.pick, .scene'), () => showBoard(c));
-  for (const b of document.querySelectorAll('.pick')) b.onclick = () => { state.settings[b.dataset.key] = b.dataset.id; syncLook(); rook.setSettings({ [b.dataset.key]: b.dataset.id }); };
+  $('.plain[data-theme-id]').onclick = () => useTheme('classic');
+  renderThemes();
+  wireStudio();
+  for (const c of document.querySelectorAll('.pick [data-live]')) onShow(c.closest('.pick'), () => showBoard(c));
+  for (const b of document.querySelectorAll('.pick')) b.onclick = () => { state.settings[b.dataset.key] = b.dataset.id; const patch = { [b.dataset.key]: b.dataset.id, ...partOfMine(b.dataset.key, b.dataset.id) }; syncLook(); rook.setSettings(patch); };
   for (const i of document.querySelectorAll('[data-look]')) i.onchange = () => { state.settings[i.dataset.look] = i.checked; samples.forEach(rest); rook.setSettings({ [i.dataset.look]: i.checked }); };
   syncLook();
 }
 
 /** The chosen board's colours; chess.com's own when that's what you picked. */
 const CHESSCOM = { c: ['#ebecd0', '#739552'], light: '#8fe04a' };
-const boardLook = (id = state.settings.board) => { const b = [...state.looks.living, ...state.looks.boards].find((x) => x.id === id); return b?.c ? b : CHESSCOM; };
+/** A board in the colours and effects in use; `own` are colours chosen for it. */
+const boardLook = (id = state.settings.board, own = state.settings.edits?.[state.settings.theme]?.board) => {
+  const b = [...state.looks.living, ...state.looks.boards].find((x) => x.id === id);
+  return { ...(b?.c ? b : CHESSCOM), ...(own?.id === id ? { c: own.c, light: own.light, own: true } : {}), fx: state.settings.fx };
+};
 
 function syncLook() {
   for (const b of document.querySelectorAll('.pick')) b.setAttribute('aria-pressed', String(state.settings[b.dataset.key] === b.dataset.id));
@@ -303,6 +300,7 @@ function syncLook() {
     $(`[data-fold="${key}"] em`).textContent = list.find((x) => x.id === state.settings[key])?.name ?? '';
   }
   document.documentElement.style.setProperty('--square', boardLook().c[1]);
+  syncStudio();
 }
 
 // The samples hold still. The one you point at, or reach with the keyboard, shows what it does.
@@ -323,8 +321,10 @@ function showClock(face) {
   };
   next();
 }
+/** A sample in the panel: a theme's card shows that theme's own board colours. */
+const lookOf = (canvas) => { const t = state.themes.find((x) => x.id === canvas.dataset.of); return t ? boardLook(canvas.dataset.live, t.look) : boardLook(canvas.dataset.live); };
 function drawBoards() {
-  for (const c of document.querySelectorAll('[data-live]')) RookBoards.sample(c.dataset.live, c, boardLook(c.dataset.live));
+  for (const c of document.querySelectorAll('[data-live]')) RookBoards.sample(c.dataset.live, c, lookOf(c));
 }
 function showBoard(canvas) {
   if (!motionOn()) return;
@@ -332,7 +332,7 @@ function showBoard(canvas) {
   const t0 = performance.now();
   const step = (now) => {
     const age = Math.max(0, now - t0) / 1000;
-    RookBoards.sample(canvas.dataset.live, canvas, boardLook(canvas.dataset.live), age * 1000 < RookBoards.LIVELY ? age : null);
+    RookBoards.sample(canvas.dataset.live, canvas, lookOf(canvas), age * 1000 < RookBoards.LIVELY ? age : null);
     if (age * 1000 < RookBoards.LIVELY) canvas._frame = requestAnimationFrame(step);
   };
   canvas._frame = requestAnimationFrame(step);

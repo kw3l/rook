@@ -93,7 +93,7 @@ function onScreen(b) {
 
 function createWindow() {
   const bounds = onScreen(store.get('bounds')) ?? { width: 1400, height: 900 };
-  const theme = themes.chrome(themes.byId(store.get('theme')));
+  const theme = themes.chrome(themes.current(store.all()));
 
   win = new BrowserWindow({
     ...bounds,
@@ -233,7 +233,7 @@ function createEntry(url, game = null, extra = {}) {
   const view = new WebContentsView({
     webPreferences: { preload: path.join(__dirname, 'site', 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
-  view.setBackgroundColor(themes.tokens(themes.byId(store.get('theme'))).page);
+  view.setBackgroundColor(themes.tokens(themes.current(store.all())).page);
   view.setBounds(viewBounds());
   view.setBorderRadius(RADIUS - 1);
   view.setVisible(false);
@@ -635,11 +635,11 @@ const newGame = () => browse(NEW_GAME);
 // ---------------------------------------------------------------- look
 
 function applyLook() {
-  const theme = themes.byId(store.get('theme'));
+  const theme = themes.current(store.all());
   const t = themes.chrome(theme);
   win.setBackgroundColor(t.overlay);
   win.setTitleBarOverlay({ color: t.overlay, symbolColor: t.symbol, height: barHeight() });
-  send('theme', t);
+  send('theme', { ...t, themes: themes.summary(store.all()) });
   send('icons', icons.forShell(store.get('icons')));
   siteLook = looks.forSite(store.all());
   for (const { view } of views.values()) {
@@ -863,8 +863,8 @@ function wireIpc() {
 
   handle('init', () => ({
     nav: NAV.map(({ id, label, url }) => ({ id, label, url })),
-    themes: themes.summary(),
-    theme: themes.chrome(themes.byId(store.get('theme'))),
+    themes: themes.summary(store.all()),
+    theme: themes.chrome(themes.current(store.all())),
     settings: store.all(),
     looks: looks.summary(),
     icons: icons.forShell(store.get('icons')),
@@ -902,10 +902,14 @@ function wireIpc() {
   on('settings:set', (_e, partial) => {
     const prev = store.all();
     store.set(partial);
+    if (['edits', 'mine', 'fx'].some((k) => k in partial)) store.set(looks.tidy(store.all()));
     if ('zoom' in partial) setZoom(Number(partial.zoom) || 1);
     if (looks.KEYS.some((k) => k in partial && partial[k] !== prev[k])) applyLook();
     send('settings', store.all());
   });
+
+  on('theme:copy', () => clipboard.writeText(looks.share(store.all())));
+  handle('theme:paste', () => looks.unshare(clipboard.readText())); // only when you press the button
 
   handle('stats', (_e, username) => stats.fetch(username));
   handle('stats:cached', (_e, username) => stats.cached(username));

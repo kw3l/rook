@@ -67,6 +67,22 @@ all of it, in chess.com's pages and in Rook's own.
 
 One more button gives you chess.com's own look back.
 
+### Make it yours
+
+![A theme being made, with its two lights placed around the window](docs/studio.png)
+
+Every theme is a starting point. Change it in Look and see it at once on the page:
+
+- **Colours**: the page, the buttons, both kinds of squares and the last move, with a picker or a colour code. The page
+  takes any hue but stays dark, so chess.com's white text can be read.
+- **Light**: drag two lights to where they should shine from, also from outside the window. Set their colour, strength
+  and size, how much the board glows, and film grain.
+- **Effects**: how strong the board's movement, the last move's trail, the capture burst, the check glow and the turn
+  edge are, and how fast they pass. Any of them can be off.
+
+Save the result as a theme of your own, or press **Copy to share** and send it to someone: they copy the text and press
+**Paste a theme**. Such a text can only hold colours, numbers and a name.
+
 ### Living boards
 
 Five boards are drawn live underneath chess.com's own pieces. They make what's already on the board quicker to
@@ -212,7 +228,7 @@ src/themes.js         themes: their colours, light, and the board and clock they
 src/looks.js          clocks, boards, pieces, sizing and the restyle
 src/icons.js          icon sets
 src/site/             runs in chess.com's pages: clocks, living boards, game state
-src/shell/            Rook's own interface: top bar, panels, statistics, reviews
+src/shell/            Rook's own interface: top bar, panels, theme editor, statistics, reviews
 src/stats.js          chess.com's public API
 src/engine.js         downloads and runs Stockfish
 src/review.js         accuracy, mistakes and best moves

@@ -57,8 +57,17 @@ const ON_BOARD = ':is(wc-chess-board, chess-board, #board.board)';
 // their own colour, or a premove would look like a move that was played.
 const NOT_RED = ['244, 42, 50', '235, 97, 80'].map((c) => `:not([style*="rgb(${c})"])`).join('');
 
-function boardCss(id) {
-  const b = findBoard(id);
+/** The board in use, in the colours chosen for it. */
+function boardOf(s, theme) {
+  const b = findBoard(s.board), own = theme.edits.board;
+  return own?.id === b.id ? { ...b, c: own.c, light: own.light, own: true } : b;
+}
+
+// How strong each effect of a living board is, and how fast they pass. 1 is as designed.
+const FX = { move: 1, trail: 1, burst: 1, check: 1, edge: 1, speed: 1 };
+const fxOf = (fx) => Object.fromEntries(Object.entries(FX).map(([k, v]) => [k, Number.isFinite(fx?.[k]) ? Math.min(2, Math.max(k === 'speed' ? .5 : 0, fx[k])) : v]));
+
+function boardCss(b) {
   if (!b?.c) return '';
   const [light, dark] = b.c; // a living board's own squares show until its first frame, and stay if the PC can't draw it
   return `${ON_BOARD} { background: ${checks(b.c)} !important; }
@@ -114,9 +123,9 @@ h1, h2, h3, [class*="cc-heading"], [class*="cc-sidebar-header-title"] { font-wei
 [class*="cc-button-component"], [class*="cc-feature-button-component"], .cc-dropdown-button-component { border-radius: 4px !important; }
 [class*="cc-button-component"] { text-shadow: none !important; letter-spacing: -.01em; }
 [class*="cc-button-component"], [class*="cc-button-component"] > span { font-weight: 620 !important; }
-[class*="cc-button-primary"] { background: ${t.lit} !important; box-shadow: none !important; }
-[class*="cc-button-primary"]:hover { background: color-mix(in srgb, ${t.lit} 88%, #fff) !important; }
-[class*="cc-button-primary"], [class*="cc-button-primary"] :is(span, svg, div) { color: ${t.litInk} !important; fill: ${t.litInk}; text-shadow: none !important; }
+[class*="cc-button-primary"] { background: var(--rk-lit) !important; box-shadow: none !important; }
+[class*="cc-button-primary"]:hover { background: color-mix(in srgb, var(--rk-lit) 88%, #fff) !important; }
+[class*="cc-button-primary"], [class*="cc-button-primary"] :is(span, svg, div) { color: var(--rk-lit-ink) !important; fill: var(--rk-lit-ink); text-shadow: none !important; }
 [class*="cc-button-secondary"] { background: #ffffff1f !important; box-shadow: inset 0 0 0 1px #ffffff24 !important; color: #f3f4f6 !important; }
 [class*="cc-button-secondary"]:hover { background: #ffffff2e !important; }
 
@@ -153,42 +162,51 @@ const CLOCK_HOSTS = `${HOST} { position: relative !important; background: none !
 ${HOST} > :not(.rk-clock) { opacity: 0 !important; }
 .rk-watch { position: absolute; right: 0; top: 0; width: 140px; height: 40px; }\n`;
 
-/** What a chess.com page needs from Rook: { css, clock, motion, liveMotion, living, board }. */
+/** What a chess.com page needs from Rook: { css, tint, own, clock, motion, liveMotion, living, board }. */
 function forSite(s) {
-  const theme = themes.byId(s.theme);
+  const theme = themes.current(s);
   const t = themes.tokens(theme);
-  const board = findBoard(s.board);
-  const living = LIVING.includes(board);
+  const board = boardOf(s, theme);
+  const living = LIVING.some((b) => b.id === board.id);
+  // On its own theme a board casts that theme's colour; any other board casts the colour of its dark squares.
+  const dark = board.c && themes.lch(board.c[1]);
+  const cast = (theme.cast && board.id === themes.THEMES.find((x) => x.cast === theme.cast)?.board && !theme.edits.board) || !dark ? theme.cast : [.62, Math.min(.14, dark[1] * 1.4), dark[2]];
+  // Colours are apart from the rest, so that picking one replaces a few lines and not the fonts and pictures.
+  const tint = [themes.siteCss(theme, cast), `:root { --rk-face: ${t.face}; --rk-ink: #f3f4f6; --rk-lit: ${t.lit}; --rk-lit-ink: ${t.litInk}; }\n`, boardCss(board)].join('');
   const clock = CLOCKS.some((c) => c.id === s.clock) ? s.clock : CLOCKS[0].id;
   const css = [
     FONTS,
-    themes.siteCss(theme),
     // chess.com fades its background in on every page load.
     'html, body { transition: none !important; }\n',
-    `:root { --rk-face: ${t.face}; --rk-ink: #f3f4f6; --rk-lit: ${t.lit}; --rk-lit-ink: ${t.litInk}; }\n`,
     s.restyle ? restyleCss(t) : '',
     icons.siteCss(s.icons),
-    boardCss(s.board),
     pieceCss(s.pieces),
     clock === 'site' ? '' : `${CLOCK_CSS}\n${CLOCK_HOSTS}`,
     s.motion ? MOTION : '',
     s.blockAds ? NO_ADS : '',
     s.fitBoard ? FIT : '',
-    s.customCss ? `\n/* custom */\n${s.customCss}\n` : '',
   ].join('');
-  return { css, clock, motion: s.motion, liveMotion: s.liveMotion, living: living ? board.id : null, board: living ? board : null };
+  return { css, tint, own: s.customCss || '', clock, motion: s.motion, liveMotion: s.liveMotion, living: living ? board.id : null, board: living ? { ...board, fx: fxOf(s.fx) } : null };
 }
 
 const summary = () => ({ clocks: CLOCKS, living: LIVING, boards: BOARDS, icons: icons.summary(), pieces: PIECES.map((p) => ({ ...p, img: p.id === 'site' ? null : pieceUrl(p.id, 'wn') })) });
+
+const knows = (kind, id) => (kind === 'clock' ? CLOCKS.some((c) => c.id === id) : Boolean(findBoard(id)));
+/** Themes, changes and effects as they may be stored. */
+const tidy = ({ mine, edits, fx }) => ({ ...themes.tidy({ mine, edits }, knows), fx: fxOf(fx) });
+/** The theme in use as a text to share, and a theme from such a text (or null). */
+const share = (s) => themes.encode(themes.current(s), s.mine.find((m) => m.id === s.theme)?.base ?? s.theme);
+const unshare = (text) => themes.decode(String(text), knows);
 
 /** Swap a clock, board or theme that no longer exists for the one that comes closest. */
 function repair(s) {
   const out = {};
   for (const [key, moved] of Object.entries(MOVED)) if (moved[s[key]]) out[key] = moved[s[key]];
-  if (!themes.THEMES.some((t) => t.id === (out.theme ?? s.theme))) out.theme = themes.THEMES[0].id;
+  Object.assign(out, tidy({ mine: s.mine, edits: s.edits, fx: s.fx }));
+  if (![...themes.THEMES, ...out.mine].some((t) => t.id === (out.theme ?? s.theme))) out.theme = themes.THEMES[0].id;
   if (!CLOCKS.some((c) => c.id === (out.clock ?? s.clock))) out.clock = CLOCKS[0].id;
   if (!findBoard(out.board ?? s.board)) out.board = LIVING[0].id;
   return out;
 }
 
-module.exports = { repair, forSite, summary, KEYS: ['theme', 'clock', 'board', 'pieces', 'icons', 'motion', 'liveMotion', 'restyle', 'fitBoard', 'blockAds', 'customCss'] };
+module.exports = { repair, tidy, share, unshare, forSite, summary, KEYS: ['theme', 'edits', 'mine', 'fx', 'clock', 'board', 'pieces', 'icons', 'motion', 'liveMotion', 'restyle', 'fitBoard', 'blockAds', 'customCss'] };

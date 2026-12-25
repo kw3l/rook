@@ -10,7 +10,11 @@ if (/(^|\.)chess\.com$/.test(location.hostname)) start();
 
 function start() {
   let look = ipcRenderer.sendSync('site:init');
-  let key = look.css ? webFrame.insertCSS(look.css) : null;
+  // Three sheets: everything, the colours, and your own CSS, which stays last. Only what changed is replaced.
+  const SHEETS = ['css', 'tint', 'own'];
+  const sheets = {};
+  const insert = (part) => { sheets[part] = look[part] ? webFrame.insertCSS(look[part]) : null; };
+  SHEETS.forEach(insert);
   let onScreen = look.visible;
   const BOARDS = 'wc-chess-board, chess-board';
   const mainBoard = () => document.querySelector(BOARDS);
@@ -22,11 +26,15 @@ function start() {
   calm.addEventListener('change', () => { living?.board.setMotion(boardMotion()); for (const c of clocks.values()) c.draw(); });
 
   ipcRenderer.on('site:look', (_e, next) => {
-    const old = key;
     const was = look;
     look = next;
-    key = look.css ? webFrame.insertCSS(look.css) : null;
-    if (old) webFrame.removeInsertedCSS(old);
+    const first = SHEETS.findIndex((part) => was[part] !== look[part]);
+    if (first >= 0) for (const part of SHEETS) {
+      if (was[part] === look[part] && part !== 'own') continue;
+      const old = sheets[part];
+      insert(part);
+      if (old) webFrame.removeInsertedCSS(old);
+    }
     if (was.clock !== look.clock) for (const [host, c] of clocks) unmount(host, c);
     if (look.board) living?.board.setLook(look.board);
     living?.board.setMotion(boardMotion());

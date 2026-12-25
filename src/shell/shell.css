@@ -311,8 +311,52 @@ body.live #update { display: none; }
 .scene:hover > span, .scene[aria-pressed="true"] > span { color: var(--ink); }
 .scene[aria-pressed="true"] .view { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.plain { display: block; width: 100%; height: 32px; margin-top: 12px; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; color: var(--sub); box-shadow: var(--ring); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.plain { display: block; width: 100%; height: 32px; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; color: var(--sub); box-shadow: var(--ring); }
 .plain:hover, .plain[aria-pressed="true"] { color: var(--ink); background: #ffffff0a; } .plain[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+
+.scene > span small { font-size: 12px; font-weight: 440; color: var(--sub); }
+#theme-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; }
+#theme-bar[hidden] { display: none; }
+#theme-bar input { flex: 1 1 100%; height: 30px; padding: 0 10px; border-radius: var(--r-sm); font-size: 13px; background: #0000004d; box-shadow: var(--ring); }
+#theme-bar .key { flex: 1; }
+
+/* pick a colour: the swatch is the button */
+.wells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; } .wells.two { grid-template-columns: 1fr 1fr; } .wells + .wells { margin-top: 12px; } .wells + .slide { margin-top: 10px; }
+.well { display: block; min-width: 0; } .well[hidden] { display: none; }
+.well { text-align: left; } .well i { display: block; height: 34px; border-radius: 3px; background: var(--c); box-shadow: inset 0 0 0 1px #ffffff24; }
+.well[aria-expanded="true"] i { outline: 2px solid var(--accent); outline-offset: 2px; } .well[aria-expanded="true"] span { color: var(--ink); }
+.well span { display: block; margin-top: 5px; font-size: 12px; line-height: 15px; color: var(--sub); } .well:hover span { color: var(--ink); }
+
+/* saturation across, brightness up; then hue, and the code to type or paste */
+.picker { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 84px; gap: 10px; align-items: center; margin: 2px 0 4px; }
+.picker .area { grid-column: 1 / -1; position: relative; height: 128px; border-radius: 3px; touch-action: none; box-shadow: inset 0 0 0 1px #ffffff1f;
+  background: linear-gradient(to top, #000, rgb(0 0 0 / calc(1 - var(--top, 1)))), linear-gradient(to right, #fff, hsl(var(--h) 100% 50%)); }
+.picker .area b { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff, 0 0 0 3px #000a; pointer-events: none; }
+.picker .area:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.picker .hue { appearance: none; height: 20px; background: none; }
+.picker .hue::-webkit-slider-runnable-track { height: 8px; border-radius: 2px; background: linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red); }
+.picker .hue::-webkit-slider-thumb { appearance: none; width: 8px; height: 18px; margin-top: -5px; border-radius: 2px; background: #f1f2f4; box-shadow: 0 0 0 1px #000, 0 1px 3px #0008; }
+.picker .code { height: 28px; padding: 0 8px; border-radius: var(--r-sm); font-size: 12.5px; text-transform: uppercase; background: #0000004d; box-shadow: var(--ring); }
+.picker .code[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--error); }
+
+.slide { display: grid; grid-template-columns: 112px minmax(0,1fr) 40px; align-items: center; gap: 10px; height: 32px; font-size: 13px; color: var(--soft); }
+.slide output { text-align: right; font-size: 12px; color: var(--sub); } .slide:hover output { color: var(--ink); }
+.slide input { appearance: none; height: 20px; background: none; }
+.slide input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) var(--at, 50%), #ffffff24 0); }
+.slide input::-webkit-slider-thumb { appearance: none; width: 8px; height: 16px; margin-top: -6.5px; border-radius: 2px; background: #f1f2f4; box-shadow: 0 0 0 1px #000, 0 1px 3px #0008; }
+.slide input:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; border-radius: 3px; }
+
+/* the window from above: drag a light to where it should shine from, also from outside */
+.pad { position: relative; aspect-ratio: 16 / 10; margin-bottom: 12px; border-radius: 4px; background: #0000004d; box-shadow: var(--ring); touch-action: none; }
+.pad-in { position: absolute; inset: 14.2857%; border-radius: 2px; overflow: hidden; box-shadow: 0 0 0 1px #ffffff2e; }
+.pad-in > i { position: absolute; left: 14%; top: 12%; height: 76%; aspect-ratio: 1; border-radius: 1px; opacity: .55; }
+.lamp { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff, 0 0 0 3px #000, 0 0 18px 4px var(--c); }
+.lamp:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.demo { position: relative; aspect-ratio: 8 / 3; margin-bottom: 8px; border-radius: 3px; overflow: hidden; background: var(--face); }
+.demo > div { position: relative; aspect-ratio: 1; } /* a whole board, of which the top three rows show */
+.demo canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fold-in[data-off] > :not(.off) { display: none; } .fold-in:not([data-off]) > .off { display: none; } .off { margin: 4px 0 0 !important; }
 
 /* one part of the look: its name, what's chosen, and the choices when it's open */
 .fold { border-top: 1px solid var(--line); } .fold:last-of-type { border-bottom: 1px solid var(--line); }

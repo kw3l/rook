@@ -9,6 +9,9 @@ const DEFAULTS = {
   board: 'graphite',
   pieces: 'neo',
   icons: 'line',
+  edits: {}, // changes made to a theme, by its id
+  mine: [], // themes of your own
+  fx: { move: 1, trail: 1, burst: 1, check: 1, edge: 1, speed: 1 }, // living boards
   fitBoard: true,
   motion: true,
   liveMotion: false, // boards hold still in live games against people

@@ -10,6 +10,7 @@ uniform vec2 uRes; uniform vec3 uA, uB, uC; // light square, dark square, the bo
 uniform vec4 uLast; uniform vec4 uFrom; // last move: x, y, age, 1 | from x, from y, capture, known
 uniform vec4 uKing; // king in check: x, y, age, 1
 uniform vec2 uTurn; // side to move: -1 top, 1 bottom, 0 nobody | 1 when that side is short of time
+uniform vec4 uFx; uniform float uAmt, uHue; // strength of the trail, the capture, the check and the edge | of the board's own movement | how far its colours drift
 const vec3 RED=vec3(.93,.16,.20);
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float dark(vec2 p){ return mod(floor(p.x)+floor(p.y),2.); }
@@ -23,24 +24,24 @@ float trail(vec2 p){ if(uFrom.w<.5||uLast.w<.5) return 0.; vec2 a=uFrom.xy, d=uL
   return body*exp(-o*o/(w*w))*(.42+.58*fade(.15,.9)); }
 vec3 shade(vec2 p);
 void main(){ vec2 p=gl_FragCoord.xy/uRes*8.; p.y=8.*uRes.y/uRes.x-p.y; vec3 c=shade(p);
-  c=mix(c,mix(uC,vec3(1.),.35*fade(.1,.5)),trail(p)*.85);
-  if(uLast.w>.5&&uFrom.z>.5){ float d=distance(p,uLast.xy), r=.45+ease(uLast.z/.45)*.95; c=lift(c,vec3(1.),exp(-pow((d-r)*9.,2.))*.75*fade(.05,.5)); }
-  if(uKing.w>.5){ float d=distance(p,uKing.xy), up=ease(uKing.z/.18), beat=1.+.5*(1.-smoothstep(.1,.8,uKing.z)); c=mix(c,RED,clamp(up*beat*.92*exp(-d*d*1.9),0.,.95)); }
+  c=mix(c,mix(uC,vec3(1.),.35*fade(.1,.5)),min(1.,trail(p)*.85*uFx.x));
+  if(uLast.w>.5&&uFrom.z>.5){ float d=distance(p,uLast.xy), r=.45+ease(uLast.z/.45)*.95; c=lift(c,vec3(1.),exp(-pow((d-r)*9.,2.))*.75*uFx.y*fade(.05,.5)); }
+  if(uKing.w>.5){ float d=distance(p,uKing.xy), up=ease(uKing.z/.18), beat=1.+.5*(1.-smoothstep(.1,.8,uKing.z)); c=mix(c,RED,clamp(up*beat*.92*uFx.z*exp(-d*d*1.9),0.,.95)); }
   if(uTurn.x!=0.){ float e=uTurn.x<0.?p.y:8.-p.y; float px=8./uRes.x; vec3 k=mix(mix(uC,vec3(1.),.25),RED,uTurn.y);
-    c=mix(c,k,(1.-smoothstep(.045,.045+px*1.5,e))+.30*exp(-e*9.)*(.6+.4*uTurn.y)); }
+    c=mix(c,k,min(1.,uFx.w*((1.-smoothstep(.045,.045+px*1.5,e))+.30*exp(-e*9.)*(.6+.4*uTurn.y)))); }
   gl_FragColor=vec4(c+(hash(gl_FragCoord.xy)-.5)/200.,1.); }
 `;
 
   const SHADERS = {
     // Water: a landing piece sends rings over the board, lit from the upper left.
     tide: `vec3 shade(vec2 p){ float s=dark(p); vec3 c=mix(uA,uB,s); c*=1.045-.011*(p.x+p.y); vec2 v=p-uLast.xy; float d=length(v)+.001, t=uLast.z;
-  float on=uLast.w*fade(.45,1.), front=t*7.5; float env=on*(1.-smoothstep(front-.3,front+.35,d))*exp(-max(0.,front-d)*.62)*exp(-d*.16);
+  float on=uAmt*uLast.w*fade(.45,1.), front=t*7.5; float env=on*(1.-smoothstep(front-.3,front+.35,d))*exp(-max(0.,front-d)*.62)*exp(-d*.16);
   float slope=sin((d-front)*5.2)*env; float l=slope*dot(v/d,normalize(vec2(-.6,-.8)));
   c=lift(c,mix(uC,vec3(1.),.6),max(0.,l)*mix(.55,.50,s)); return c*(1.-max(0.,-l)*.30); }`,
 
     // Evening sky in the dark squares, copper to plum. A move makes it sway.
-    dusk: `vec3 shade(vec2 p){ vec2 v=p-uLast.xy; float d=length(v), sway=uLast.w*fade(.1,1.)*sin(d*1.3-uLast.z*9.)*exp(-d*.22);
-  float g=(p.x*.50+p.y*.72)/9.8+.05*sin(p.x*.9+p.y*.35)+sway*.18; vec3 c1=vec3(.80,.49,.37), c3=vec3(.50,.37,.56);
+    dusk: `vec3 shade(vec2 p){ vec2 v=p-uLast.xy; float d=length(v), sway=uAmt*uLast.w*fade(.1,1.)*sin(d*1.3-uLast.z*9.)*exp(-d*.22);
+  float g=(p.x*.50+p.y*.72)/9.8+.05*sin(p.x*.9+p.y*.35)+sway*.18; vec3 c1=uB+uHue*vec3(.11,.137,.001), c3=uB+uHue*vec3(-.19,.017,.191);
   vec3 b=mix(mix(c1,uB,smoothstep(.0,.52,g)),c3,smoothstep(.48,1.,g))*(1.+sway*.24); return mix(mix(uA,b,.07),b,dark(p)); }`,
 
     // Dark metal under a lamp, and the lamp follows the game.
@@ -49,19 +50,20 @@ void main(){ vec2 p=gl_FragCoord.xy/uRes*8.; p.y=8.*uRes.y/uRes.x-p.y; vec3 c=sh
 
     // Cut stone: each dark square has a face that catches the light. A move sends a glint from square to square.
     facet: `vec3 shade(vec2 p){ float s=dark(p); vec2 f=fract(p), q=floor(p)+.5; vec3 c=mix(uA,uB,s); float g=(1.-f.x)+(1.-f.y)-1.;
-  c*=1.+g*mix(.018,.105,s); float d=distance(q,uLast.xy), t=(uLast.z-d*.055)/.42; float on=uLast.w*step(0.,t)*step(t,1.);
+  c*=1.+g*mix(.018,.105,s); float d=distance(q,uLast.xy), t=(uLast.z-d*.055)/.42; float on=min(1.6,uAmt)*uLast.w*step(0.,t)*step(t,1.);
   float line=f.x+f.y-t*2.6+.3; return lift(c,mix(uC,vec3(1.),.5),on*exp(-line*line*16.)*mix(.35,.55,s)*exp(-d*.17)); }`,
   };
 
   // Northern lights in the dark squares, green into violet. A move sends a fold through them.
-  SHADERS.aurora = `vec3 shade(vec2 p){ vec2 v=p-uLast.xy; float d=length(v), fold=uLast.w*fade(.1,1.)*sin(d*1.5-uLast.z*10.)*exp(-d*.24);
-  float g=(p.x*.86+p.y*.16)/8.2+.06*sin(p.y*.85+p.x*.3)+fold*.16; vec3 c1=vec3(.25,.60,.56), c3=vec3(.49,.42,.70);
+  SHADERS.aurora = `vec3 shade(vec2 p){ vec2 v=p-uLast.xy; float d=length(v), fold=uAmt*uLast.w*fade(.1,1.)*sin(d*1.5-uLast.z*10.)*exp(-d*.24);
+  float g=(p.x*.86+p.y*.16)/8.2+.06*sin(p.y*.85+p.x*.3)+fold*.16; vec3 c1=uB+uHue*vec3(-.103,.075,-.099), c3=uB+uHue*vec3(.137,-.105,.041);
   vec3 b=mix(mix(c1,uB,smoothstep(.05,.5,g)),c3,smoothstep(.45,.95,g))*(1.05-.012*p.y+fold*.26); return mix(mix(uA,b,.07),b,dark(p)); }`;
 
   const LIVELY = 1000; // how long a move is felt, in ms
   const PLAIN = { c: ['#d5dae1', '#6f7884'], light: '#5cc8ff' };
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const NONE = [0, 0, 0, 0];
+  const AS_DESIGNED = { move: 1, trail: 1, burst: 1, check: 1, edge: 1, speed: 1 };
 
   function renderer(canvas) {
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -81,7 +83,7 @@ void main(){ vec2 p=gl_FragCoord.xy/uRes*8.; p.y=8.*uRes.y/uRes.x-p.y; vec3 c=sh
         gl.bindAttribLocation(p, 0, 'a');
         gl.linkProgram(p);
         if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-        programs[id] = { p, ...Object.fromEntries(['uA', 'uB', 'uC', 'uLast', 'uFrom', 'uKing', 'uTurn', 'uRes'].map((n) => [n, gl.getUniformLocation(p, n)])) };
+        programs[id] = { p, ...Object.fromEntries(['uA', 'uB', 'uC', 'uLast', 'uFrom', 'uKing', 'uTurn', 'uRes', 'uFx', 'uAmt', 'uHue'].map((n) => [n, gl.getUniformLocation(p, n)])) };
       }
       gl.useProgram(programs[id].p);
       return programs[id];
@@ -101,6 +103,10 @@ void main(){ vec2 p=gl_FragCoord.xy/uRes*8.; p.y=8.*uRes.y/uRes.x-p.y; vec3 c=sh
         gl.uniform4f(u.uFrom, ...from);
         gl.uniform4f(u.uKing, ...king);
         gl.uniform2f(u.uTurn, ...turn);
+        const fx = look.fx ?? AS_DESIGNED;
+        gl.uniform4f(u.uFx, fx.trail, fx.burst, fx.check, fx.edge);
+        gl.uniform1f(u.uAmt, fx.move);
+        gl.uniform1f(u.uHue, look.own ? .3 : 1); // a colour you picked stays that colour
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
     };
@@ -121,7 +127,7 @@ void main(){ vec2 p=gl_FragCoord.xy/uRes*8.; p.y=8.*uRes.y/uRes.x-p.y; vec3 c=sh
     function paint(now) {
       const w = Math.min(1600, Math.round(host.clientWidth * devicePixelRatio)), h = Math.round(w * (host.clientHeight / host.clientWidth));
       if (!w || !h) return;
-      const age = (at) => Math.max(0, now - at) / 1000;
+      const age = (at) => Math.max(0, now - at) / 1000 * (look.fx?.speed ?? 1);
       r.draw(id, w, h, look, {
         last: last ? [last.x, last.y, age(last.at), 1] : NONE,
         from: last?.from ? [...last.from, last.capture ? 1 : 0, 1] : [0, 0, last?.capture ? 1 : 0, 0],
@@ -139,7 +145,7 @@ void main(){ vec2 p=gl_FragCoord.xy/uRes*8.; p.y=8.*uRes.y/uRes.x-p.y; vec3 c=sh
     const still = () => { until = 0; if (last) last.at = LONG_AGO; if (king) king.at = LONG_AGO; };
     /** Draw once, or for as long as the last move is felt. */
     const show = (lively) => {
-      if (lively && moving && visible) { until = performance.now() + LIVELY; raf ||= requestAnimationFrame(frame); }
+      if (lively && moving && visible) { until = performance.now() + LIVELY / (look.fx?.speed ?? 1); raf ||= requestAnimationFrame(frame); }
       else if (!raf) paint(performance.now());
     };
     const size = new ResizeObserver(() => paint(performance.now())); // before paint, so a resize never shows a stretched board

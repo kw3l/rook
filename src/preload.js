@@ -36,6 +36,8 @@ contextBridge.exposeInMainWorld('rook', {
   setSettings: (partial) => ipcRenderer.send('settings:set', partial),
   stats: (username) => ipcRenderer.invoke('stats', username),
   statsCached: (username) => ipcRenderer.invoke('stats:cached', username),
+  copyTheme: () => ipcRenderer.send('theme:copy'),
+  pasteTheme: () => ipcRenderer.invoke('theme:paste'),
   copy: (text) => ipcRenderer.send('clipboard', text),
   external: (url) => ipcRenderer.send('external', url),
   login: () => ipcRenderer.send('login:start'),
