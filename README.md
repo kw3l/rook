@@ -3,7 +3,9 @@
 A Windows desktop client for chess.com. It runs the real chess.com site in a window of its own, with your
 games as tabs, a quieter look, boards that react to your moves, deep statistics and game reviews.
 
-![A game in Rook](docs/game.png)
+![Kasparov against Topalov in Rook, with White's rook giving check on e7](docs/game.png)
+
+<sub>Kasparov against Topalov, Wijk aan Zee 1999: 25.Re7+ on the Tide board.</sub>
 
 > **Unofficial, and at your own risk.** Rook isn't made, endorsed or supported by Chess.com. Chess.com's
 > [user agreement](https://www.chess.com/legal/user-agreement) doesn't allow unauthorized third-party software
@@ -34,6 +36,8 @@ Daily games show up too. When it's your move and you're elsewhere, Windows notif
 Four boards are drawn live underneath chess.com's own pieces. They make what's already on the board quicker to
 see, and answer each move for under a second:
 
+![The four living boards playing the same moves](docs/boards.webp)
+
 | Board | Looks like | What a move does |
 | --- | --- | --- |
 | Tide | Blue water | Sends rings over the surface |
@@ -58,7 +62,11 @@ themselves, so dragging is chess.com's own.
 
 Key, Line, Dial and Glow share one set of large digits that keep their size and place from the first minute to
 the last tenth. Both clocks turn red when time is short, and the running one becomes a solid red block when it's
-nearly gone. Bot games without a timer get a stopwatch for each side.
+nearly gone.
+
+![The four clocks: waiting, running, low and nearly out of time](docs/clocks.png)
+
+Bot games without a timer get a stopwatch for each side.
 
 ### Playing without distractions
 

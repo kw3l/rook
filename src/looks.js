@@ -89,13 +89,16 @@ const MOTION = `@media (prefers-reduced-motion: no-preference) {
 
 // chess.com shows some of its game buttons (Resign, Undo, Hint...) as a bare icon and keeps the word for screen
 // readers. This writes that word on the button, in whatever language the page is in. Move arrows stay arrows.
-const BARE = '.board-layout-sidebar [class*="cc-button-component"][aria-label]:not(:has(> span:not([class*="cc-button-icon"]))):not(.game-buttons-container-component > *)';
+const BARE = '.board-layout-sidebar [class*="cc-button-component"][aria-label]:not(:has(> span:not([class*="cc-button-icon"]))):not(.game-buttons-container-component > *):not(:has(svg[data-glyph^="arrow-chevron"]))';
 const SMALL = '.game-controls-controller-component [class*="cc-icon-button-component"][aria-label]';
 const GAME_BUTTONS = `
 .game-controls-controller-component { container-type: inline-size; }
 ${BARE} { display: flex !important; align-items: center; justify-content: center; gap: 8px; }
 ${BARE}::after { content: attr(aria-label) !important; position: static !important; display: block !important; width: auto !important; height: auto !important; background: none !important; box-shadow: none !important; opacity: 1 !important;
   font: 560 15px/1.2 "Rook Grotesk", "Segoe UI", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* four or more in a row leave no room beside the icon, so the word goes under it and may use the button's padding */
+:has(> :nth-child(4)) > ${BARE} { flex-direction: column; gap: 2px; }
+:has(> :nth-child(4)) > ${BARE}::after { font-size: 11px; letter-spacing: -.02em; margin-inline: -14px; max-width: none; overflow: visible; }
 ${SMALL} { width: auto !important; padding: 0 8px !important; gap: 6px; display: inline-flex !important; align-items: center; }
 ${SMALL}::after { content: attr(aria-label) !important; position: static !important; font: 500 13px/1 "Rook Grotesk", "Segoe UI", sans-serif; white-space: nowrap; }
 @container (max-width: 420px) {
