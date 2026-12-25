@@ -322,7 +322,7 @@ body.live #update { display: none; }
 #theme-bar .key { flex: 1; }
 
 /* pick a colour: the swatch is the button */
-.wells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; } .wells.two { grid-template-columns: 1fr 1fr; } .wells + .wells { margin-top: 12px; } .wells + .slide { margin-top: 10px; }
+.wells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; } .wells.two { grid-template-columns: 1fr 1fr; } .wells + .wells { margin-top: 12px; } .wells + .knob { margin-top: 10px; }
 .well { display: block; min-width: 0; } .well[hidden] { display: none; }
 .well { text-align: left; } .well i { display: block; height: 34px; border-radius: 3px; background: var(--c); box-shadow: inset 0 0 0 1px #ffffff24; }
 .well[aria-expanded="true"] i { outline: 2px solid var(--accent); outline-offset: 2px; } .well[aria-expanded="true"] span { color: var(--ink); }
@@ -340,12 +340,12 @@ body.live #update { display: none; }
 .picker .code { height: 28px; padding: 0 8px; border-radius: var(--r-sm); font-size: 12.5px; text-transform: uppercase; background: #0000004d; box-shadow: var(--ring); }
 .picker .code[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--error); }
 
-.slide { display: grid; grid-template-columns: 112px minmax(0,1fr) 40px; align-items: center; gap: 10px; height: 32px; font-size: 13px; color: var(--soft); }
-.slide output { text-align: right; font-size: 12px; color: var(--sub); } .slide:hover output { color: var(--ink); }
-.slide input { appearance: none; height: 20px; background: none; }
-.slide input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) var(--at, 50%), #ffffff24 0); }
-.slide input::-webkit-slider-thumb { appearance: none; width: 8px; height: 16px; margin-top: -6.5px; border-radius: 2px; background: #f1f2f4; box-shadow: 0 0 0 1px #000, 0 1px 3px #0008; }
-.slide input:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; border-radius: 3px; }
+.knob { display: grid; grid-template-columns: 112px minmax(0,1fr) 40px; align-items: center; gap: 10px; height: 32px; font-size: 13px; color: var(--soft); }
+.knob output { text-align: right; font-size: 12px; color: var(--sub); } .knob:hover output { color: var(--ink); }
+.knob input { appearance: none; height: 20px; background: none; }
+.knob input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) var(--at, 50%), #ffffff24 0); }
+.knob input::-webkit-slider-thumb { appearance: none; width: 8px; height: 16px; margin-top: -6.5px; border-radius: 2px; background: #f1f2f4; box-shadow: 0 0 0 1px #000, 0 1px 3px #0008; }
+.knob input:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; border-radius: 3px; }
 
 /* the window from above: drag a light to where it should shine from, also from outside */
 .pad { position: relative; aspect-ratio: 16 / 10; margin-bottom: 12px; border-radius: 4px; background: #0000004d; box-shadow: var(--ring); touch-action: none; }

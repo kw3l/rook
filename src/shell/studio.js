@@ -247,7 +247,7 @@ const lampAt = (i) => ({ ...themeNow().lights[i], ...editsNow().lights?.[i] });
 function placeLamp(el, x, y) { el.style.left = `${((x - FROM) / SPAN) * 100}%`; el.style.top = `${((y - FROM) / SPAN) * 100}%`; }
 function showSlide(input, v) {
   input.style.setProperty('--at', `${((v * 100 - input.min) / (input.max - input.min)) * 100}%`);
-  input.closest('.slide').querySelector('output').textContent = v ? `${Math.round(v * 100)}%` : 'Off';
+  input.closest('.knob').querySelector('output').textContent = v ? `${Math.round(v * 100)}%` : 'Off';
 }
 
 /** Show the theme in use in every control, except the one being held. */
