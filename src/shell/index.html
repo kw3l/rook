@@ -43,25 +43,30 @@
     </section>
 
     <section data-panel="themes">
-      <p class="group first">Sets</p>
-      <div id="look-sets" class="sets"></div>
-      <p class="group">Colour</p>
-      <div id="look-theme" class="swatches"></div>
-      <p class="group">Clock</p>
-      <div id="look-clock" class="clocks"></div>
-      <p class="group">Living boards</p>
-      <div id="look-living" class="swatches two"></div>
-      <label class="row-toggle"><input type="checkbox" data-look="motion"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Animate boards and clocks</span></label>
-      <label class="row-toggle"><input type="checkbox" data-look="liveMotion"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Animate the board in live games too</span></label>
-      <p class="group">Still boards</p>
-      <div id="look-board" class="swatches four"></div>
-      <p class="group">Icons</p>
-      <div id="look-icons" class="swatches"></div>
-      <p class="group">Pieces</p>
-      <div id="look-pieces" class="swatches five"></div>
-      <p class="group">Page</p>
-      <label class="row-toggle"><input type="checkbox" data-look="restyle"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Restyle chess.com’s buttons and type</span></label>
-      <label class="row-toggle"><input type="checkbox" data-look="fitBoard"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Board fills the window</span></label>
+      <p class="group first">Theme</p>
+      <div id="look-theme" class="scenes"></div>
+      <button class="plain" data-theme-id="classic">Use chess.com’s own look</button>
+      <p class="group">Change a part</p>
+      <details class="fold" name="look" data-fold="board">
+        <summary><span>Board</span><em></em><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></summary>
+        <div class="fold-in"><div id="look-living" class="swatches"></div><p class="caption">These five are drawn live and answer each move.</p><div id="look-board" class="swatches four"></div><label class="row-toggle"><input type="checkbox" data-look="motion"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Animate boards and clocks</span></label><label class="row-toggle"><input type="checkbox" data-look="liveMotion"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Animate the board in live games too</span></label></div>
+      </details>
+      <details class="fold" name="look" data-fold="clock">
+        <summary><span>Clock</span><em></em><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></summary>
+        <div class="fold-in"><div id="look-clock" class="clocks"></div></div>
+      </details>
+      <details class="fold" name="look" data-fold="pieces">
+        <summary><span>Pieces</span><em></em><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></summary>
+        <div class="fold-in"><div id="look-pieces" class="swatches five"></div></div>
+      </details>
+      <details class="fold" name="look" data-fold="icons">
+        <summary><span>Icons</span><em></em><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></summary>
+        <div class="fold-in"><div id="look-icons" class="swatches"></div></div>
+      </details>
+      <details class="fold" name="look" data-fold="page">
+        <summary><span>Page</span><em></em><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></summary>
+        <div class="fold-in"><label class="row-toggle"><input type="checkbox" data-look="restyle"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Restyle chess.com’s buttons and type</span></label><label class="row-toggle"><input type="checkbox" data-look="fitBoard"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Board fills the window</span></label></div>
+      </details>
     </section>
 
     <section data-panel="settings">

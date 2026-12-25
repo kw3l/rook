@@ -5,7 +5,7 @@ games as tabs, a quieter look, boards that react to your moves, deep statistics 
 
 ![Kasparov against Topalov in Rook, with White's rook giving check on e7](docs/game.png)
 
-<sub>Kasparov against Topalov, Wijk aan Zee 1999: 25.Re7+ on the Tide board.</sub>
+<sub>Kasparov against Topalov, Wijk aan Zee 1999: 25.Re7+ in the Aurora theme.</sub>
 
 > **Unofficial, and at your own risk.** Rook isn't made, endorsed or supported by Chess.com. Chess.com's
 > [user agreement](https://www.chess.com/legal/user-agreement) doesn't allow unauthorized third-party software
@@ -49,12 +49,30 @@ Every game you're playing sits in the top bar with its position, your opponent a
 when it's your move. Open puzzles or lessons while your opponent thinks: the game keeps running in its tab.
 Daily games show up too. When it's your move and you're elsewhere, Windows notifies you and the taskbar flashes.
 
+### Themes
+
+Each theme is a dark room with one light in it, and brings the board and clock that belong there. One click changes
+all of it, in chess.com's pages and in Rook's own.
+
+![Carbon, Midnight, Evergreen, Dusk, Aurora and OLED](docs/themes.png)
+
+| Theme | The light | Board | Clock |
+| --- | --- | --- | --- |
+| Carbon | A white lamp over black metal | Graphite | Key |
+| Midnight | The moon over deep water | Tide | Line |
+| Evergreen | Daylight through pines | Facet | Dial |
+| Dusk | Copper on the horizon, under a plum sky | Dusk | Glow |
+| Aurora | Northern lights, green into violet | Aurora | Line |
+| OLED | None: true black, only the board is lit | Club | Key |
+
+One more button gives you chess.com's own look back.
+
 ### Living boards
 
-Four boards are drawn live underneath chess.com's own pieces. They make what's already on the board quicker to
+Five boards are drawn live underneath chess.com's own pieces. They make what's already on the board quicker to
 see, and answer each move for under a second:
 
-![The four living boards playing the same moves](docs/boards.webp)
+![Four of the living boards playing the same moves](docs/boards.webp)
 
 | Board | Looks like | What a move does |
 | --- | --- | --- |
@@ -62,8 +80,9 @@ see, and answer each move for under a second:
 | Dusk | Copper fading into plum | Makes the colours sway |
 | Graphite | Dark metal under a lamp | The light follows the piece |
 | Facet | Cut green stone | A glint runs from square to square |
+| Aurora | Northern lights | A fold runs through them |
 
-All four also show:
+All five also show:
 
 - a streak from the square a piece left to the one it reached
 - a burst when something is taken
@@ -108,8 +127,8 @@ and leaves the board whole. Ctrl+= and Ctrl+− make everything bigger or smalle
 
 ![The Look panel](docs/look.png)
 
-Four sets put a colour theme, board and clock together in one click. Or mix your own from nine colour themes, five
-icon sets, and all the boards, pieces and clocks. Changes show at once.
+Pick a theme, then change any part of it: the board, clock, pieces (fifteen sets) or icons (five sets). Changes show
+at once.
 Rook follows Windows' setting for reduced motion.
 Prefer the original? Every part can be set back to chess.com's own, and you can add your own CSS.
 
@@ -189,7 +208,7 @@ Electron and plain JavaScript, with no build step apart from the installer's.
 
 ```
 src/main.js           window, pages, game tabs, tray, notifications
-src/themes.js         colour themes for chess.com and for Rook
+src/themes.js         themes: their colours, light, and the board and clock they bring
 src/looks.js          clocks, boards, pieces, sizing and the restyle
 src/icons.js          icon sets
 src/site/             runs in chess.com's pages: clocks, living boards, game state

@@ -22,6 +22,7 @@ const LIVING = [
   { id: 'dusk', name: 'Dusk', c: ['#f0e6e4', '#b05a5e'], light: '#ff9a3d' },
   { id: 'graphite', name: 'Graphite', c: ['#ccd2da', '#707a88'], light: '#3fa9ff' },
   { id: 'facet', name: 'Facet', c: ['#e3eee7', '#43906f'], light: '#22e0a0' },
+  { id: 'aurora', name: 'Aurora', c: ['#e2e9f1', '#5a86a8'], light: '#5cf0d0' },
 ];
 const BOARDS = [
   { id: 'site', name: 'Chess.com' },
@@ -33,16 +34,8 @@ const BOARDS = [
   { id: 'brick', name: 'Brick', c: ['#f1dfd8', '#ba6350'], light: '#ff9a4d' },
   { id: 'plum', name: 'Plum', c: ['#ebe4ef', '#8b6ca3'], light: '#ff86c8' },
 ];
-// Boards and clocks that are gone, and what comes closest.
-const MOVED = { board: { ripple: 'tide', hatch: 'graphite', ascii: 'graphite', glow: 'graphite', coal: 'mono', news: 'mono' }, clock: { hatch: 'dial', ascii: 'dial' } };
-
-// Colour, board and clock that were chosen together.
-const SETS = [
-  { id: 'carbon', name: 'Carbon', theme: 'carbon', board: 'graphite', clock: 'key' },
-  { id: 'harbour', name: 'Harbour', theme: 'midnight', board: 'tide', clock: 'line' },
-  { id: 'garden', name: 'Garden', theme: 'forest', board: 'facet', clock: 'dial' },
-  { id: 'evening', name: 'Evening', theme: 'rose', board: 'dusk', clock: 'glow' },
-];
+// Themes, boards and clocks that are gone, and what comes closest.
+const MOVED = { theme: { nord: 'midnight', graphite: 'carbon', ember: 'dusk', rose: 'dusk' }, board: { ripple: 'tide', hatch: 'graphite', ascii: 'graphite', glow: 'graphite', coal: 'mono', news: 'mono' }, clock: { hatch: 'dial', ascii: 'dial' } };
 
 const PIECES = [
   { id: 'site', name: 'Chess.com' }, { id: 'neo', name: 'Neo' }, { id: 'classic', name: 'Classic' }, { id: 'alpha', name: 'Alpha' },
@@ -53,7 +46,9 @@ const PIECES = [
 const pieceUrl = (set, p) => `https://images.chesscomfiles.com/chess-themes/pieces/${set}/150/${p}.png`;
 
 const findBoard = (id) => LIVING.find((x) => x.id === id) ?? BOARDS.find((x) => x.id === id);
-const checks = ([light, dark]) => `repeating-conic-gradient(${dark} 0 25%, ${light} 0 50%) 0 0 / 25% 25%`;
+// A picture of eight by eight squares. As a repeated gradient, squares could end a pixel apart from row to row.
+const checks = ([light, dark]) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" preserveAspectRatio="none" shape-rendering="crispEdges"><path fill="${light}" d="M0 0h8v8H0z"/><path fill="${dark}" d="${
+  Array.from({ length: 32 }, (_, i) => `M${(i % 4) * 2 + (i >> 2 & 1 ? 0 : 1)} ${i >> 2}h1v1h-1z`).join('')}"/></svg>`)}") 0 0 / 100% 100%`;
 
 // chess.com's boards; its start page has a plain one of its own.
 const ON_BOARD = ':is(wc-chess-board, chess-board, #board.board)';
@@ -128,12 +123,12 @@ h1, h2, h3, [class*="cc-heading"], [class*="cc-sidebar-header-title"] { font-wei
 /* sidebar */
 .sidebar-link { border-radius: 4px !important; }
 .sidebar-link-text { font-weight: 520 !important; font-size: 15px !important; }
-.sidebar-container { box-shadow: 1px 0 0 #ffffff0f !important; }
+.sidebar-container { box-shadow: 1px 0 0 #ffffff0d !important; ${t.site ? 'background: #00000038 !important; ' : ''}}
 
 /* side panel and dialogs */
 .board-layout-sidebar > *, [class*="game-over-modal-shell-content"], .board-modal-component { border-radius: 4px !important; }
 /* the panel beside the board is a surface of its own, so it doesn't fade into the page */
-.board-layout-sidebar > :is(.sidebar-component, div):first-child { background-color: color-mix(in srgb, var(--rk-face) 72%, transparent) !important; box-shadow: inset 0 0 0 1px #ffffff1c; }
+.board-layout-sidebar > :is(.sidebar-component, div):first-child { background-color: color-mix(in srgb, var(--rk-face) ${t.site ? 62 : 72}%, transparent) !important; box-shadow: inset 0 0 0 1px #ffffff14, inset 0 1px 0 #ffffff12; }
 .cc-confirmation-popover-popover, [class*="cc-popover-wrapper-motion"] { background-image: none !important; }
 /* pieces you've taken: larger, and black ones get a light edge so they show on a dark page */
 .captured-pieces { zoom: 1.2; }
@@ -184,13 +179,13 @@ function forSite(s) {
   return { css, clock, motion: s.motion, liveMotion: s.liveMotion, living: living ? board.id : null, board: living ? board : null };
 }
 
-const summary = () => ({ sets: SETS, clocks: CLOCKS, living: LIVING, boards: BOARDS, icons: icons.summary(), pieces: PIECES.map((p) => ({ ...p, img: p.id === 'site' ? null : pieceUrl(p.id, 'wn') })) });
+const summary = () => ({ clocks: CLOCKS, living: LIVING, boards: BOARDS, icons: icons.summary(), pieces: PIECES.map((p) => ({ ...p, img: p.id === 'site' ? null : pieceUrl(p.id, 'wn') })) });
 
 /** Swap a clock, board or theme that no longer exists for the one that comes closest. */
 function repair(s) {
   const out = {};
   for (const [key, moved] of Object.entries(MOVED)) if (moved[s[key]]) out[key] = moved[s[key]];
-  if (!themes.THEMES.some((t) => t.id === s.theme)) out.theme = themes.THEMES[0].id;
+  if (!themes.THEMES.some((t) => t.id === (out.theme ?? s.theme))) out.theme = themes.THEMES[0].id;
   if (!CLOCKS.some((c) => c.id === (out.clock ?? s.clock))) out.clock = CLOCKS[0].id;
   if (!findBoard(out.board ?? s.board)) out.board = LIVING[0].id;
   return out;

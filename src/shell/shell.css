@@ -186,8 +186,6 @@ body.live #update { display: none; }
 .sw, .face { position: relative; display: block; border-radius: 3px; overflow: hidden; outline: 1px solid #ffffff14; outline-offset: -1px; }
 .pick[aria-pressed="true"] :is(.sw, .face) { outline: 2px solid var(--bright); outline-offset: 2px; }
 .sw { height: 40px; }
-.sw > i { position: absolute; top: 0; bottom: 0; right: 0; width: 34%; }
-.sw > i + i { top: auto; right: 5px; bottom: 5px; width: calc(34% - 10px); height: 6px; }
 .sw.sq { height: auto; aspect-ratio: 1; }
 .sw.live { height: auto; aspect-ratio: 4 / 3; } .sw.live canvas { width: 100%; height: 100%; display: block; }
 .sw.ic { display: flex; align-items: center; justify-content: space-evenly; background: var(--face); color: var(--ink); }
@@ -217,7 +215,7 @@ body.live #update { display: none; }
 .chg.up { color: var(--ink); } .chg.down { color: var(--sub); }
 
 /* small segmented control (same machine as the nav) */
-.seg { position: relative; display: flex; height: 30px; margin: 10px 0 2px; border-radius: var(--r-key); background: #0e0e0e; box-shadow: inset 0 0 0 1px #ffffff0d; padding: 3px; }
+.seg { position: relative; display: flex; height: 30px; margin: 10px 0 2px; border-radius: var(--r-key); background: #0000004d; box-shadow: inset 0 0 0 1px #ffffff0d; padding: 3px; }
 .seg button { flex: 1; position: relative; z-index: 1; border-radius: var(--r-xs); font-size: 13px; font-weight: 500; color: var(--sub); text-transform: capitalize; transition: color var(--quick); }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { color: var(--ink); background-color: var(--face); background-image: var(--wash); box-shadow: var(--ring), var(--lip); }
@@ -302,12 +300,27 @@ body.live #update { display: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
 
 /* sets: colour, board and clock in one press */
-.sets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.set { position: relative; display: block; padding: 6px 6px 0; border-radius: 4px; box-shadow: inset 0 0 0 1px #ffffff1a; overflow: hidden; text-align: left; }
-.set canvas { display: block; width: 100%; aspect-ratio: 2; border-radius: 2px; }
-.set span { display: block; padding: 6px 2px 7px; font-size: 13px; font-weight: 540; color: #f3f4f6; }
-.set:hover { box-shadow: inset 0 0 0 1px #ffffff40; }
-.set[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--bright); }
+.scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+.scene { display: block; min-width: 0; text-align: left; }
+.scene .view { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px #ffffff1f; }
+.scene :is(canvas, .flat) { position: absolute; left: 9%; top: 15%; height: 70%; aspect-ratio: 1; border-radius: 1px; box-shadow: 0 0 0 1px #0006; }
+.slab { position: absolute; right: 7%; top: 15%; bottom: 15%; width: 32%; padding: 7px 6px; border-radius: 2px; background: color-mix(in srgb, var(--f) 62%, transparent); box-shadow: inset 0 0 0 1px #ffffff14; }
+.slab > i { display: block; height: 3px; margin-bottom: 5px; border-radius: 1px; background: #ffffff38; } .slab > i:nth-child(2) { width: 72%; } .slab > i:nth-child(3) { width: 86%; }
+.slab > b { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 9px; border-radius: 1.5px; background: var(--k); }
+.scene > span { display: block; margin-top: 6px; font-size: 13px; line-height: 16px; font-weight: 520; color: var(--sub); }
+.scene:hover > span, .scene[aria-pressed="true"] > span { color: var(--ink); }
+.scene[aria-pressed="true"] .view { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.plain { display: block; width: 100%; height: 32px; margin-top: 12px; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; color: var(--sub); box-shadow: var(--ring); }
+.plain:hover, .plain[aria-pressed="true"] { color: var(--ink); background: #ffffff0a; } .plain[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* one part of the look: its name, what's chosen, and the choices when it's open */
+.fold { border-top: 1px solid var(--line); } .fold:last-of-type { border-bottom: 1px solid var(--line); }
+.fold summary { display: flex; align-items: center; gap: 8px; height: 38px; font-size: 13px; font-weight: 520; list-style: none; cursor: default; }
+.fold summary em { margin-left: auto; font-style: normal; font-weight: 440; color: var(--sub); }
+.fold summary svg { width: 14px; height: 14px; color: var(--sub); transition: rotate var(--quick); } .fold[open] summary svg { rotate: 90deg; }
+.fold summary:hover :is(em, svg) { color: var(--ink); } .fold summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 4px; }
+.fold-in { padding: 4px 2px 16px; } .fold-in .caption { margin: 12px 0; }
 
 /* while you play someone: no second clock and a quieter bar */
 #hint { margin-right: 10px; font-size: 13px; font-weight: 520; color: var(--ink); white-space: pre; }

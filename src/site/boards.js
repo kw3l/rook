@@ -40,7 +40,7 @@ void main(){ vec2 p=gl_FragCoord.xy/uRes*8.; p.y=8.*uRes.y/uRes.x-p.y; vec3 c=sh
 
     // Evening sky in the dark squares, copper to plum. A move makes it sway.
     dusk: `vec3 shade(vec2 p){ vec2 v=p-uLast.xy; float d=length(v), sway=uLast.w*fade(.1,1.)*sin(d*1.3-uLast.z*9.)*exp(-d*.22);
-  float g=(p.x*.50+p.y*.72)/9.8+.05*sin(p.x*.9+p.y*.35)+sway*.18; vec3 c1=vec3(.80,.47,.36), c3=vec3(.55,.37,.52);
+  float g=(p.x*.50+p.y*.72)/9.8+.05*sin(p.x*.9+p.y*.35)+sway*.18; vec3 c1=vec3(.80,.49,.37), c3=vec3(.50,.37,.56);
   vec3 b=mix(mix(c1,uB,smoothstep(.0,.52,g)),c3,smoothstep(.48,1.,g))*(1.+sway*.24); return mix(mix(uA,b,.07),b,dark(p)); }`,
 
     // Dark metal under a lamp, and the lamp follows the game.
@@ -52,6 +52,11 @@ void main(){ vec2 p=gl_FragCoord.xy/uRes*8.; p.y=8.*uRes.y/uRes.x-p.y; vec3 c=sh
   c*=1.+g*mix(.018,.105,s); float d=distance(q,uLast.xy), t=(uLast.z-d*.055)/.42; float on=uLast.w*step(0.,t)*step(t,1.);
   float line=f.x+f.y-t*2.6+.3; return lift(c,mix(uC,vec3(1.),.5),on*exp(-line*line*16.)*mix(.35,.55,s)*exp(-d*.17)); }`,
   };
+
+  // Northern lights in the dark squares, green into violet. A move sends a fold through them.
+  SHADERS.aurora = `vec3 shade(vec2 p){ vec2 v=p-uLast.xy; float d=length(v), fold=uLast.w*fade(.1,1.)*sin(d*1.5-uLast.z*10.)*exp(-d*.24);
+  float g=(p.x*.86+p.y*.16)/8.2+.06*sin(p.y*.85+p.x*.3)+fold*.16; vec3 c1=vec3(.25,.60,.56), c3=vec3(.49,.42,.70);
+  vec3 b=mix(mix(c1,uB,smoothstep(.05,.5,g)),c3,smoothstep(.45,.95,g))*(1.05-.012*p.y+fold*.26); return mix(mix(uA,b,.07),b,dark(p)); }`;
 
   const LIVELY = 1000; // how long a move is felt, in ms
   const PLAIN = { c: ['#d5dae1', '#6f7884'], light: '#5cc8ff' };

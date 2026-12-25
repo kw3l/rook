@@ -102,8 +102,7 @@ function createWindow() {
     show: false,
     title: 'Rook',
     icon: ICON,
-    backgroundColor: theme.mica ? '#00000000' : theme.overlay,
-    backgroundMaterial: theme.mica ? 'mica' : 'none',
+    backgroundColor: theme.overlay,
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: theme.overlay, symbolColor: theme.symbol, height: TITLEBAR },
     webPreferences: {
@@ -638,8 +637,7 @@ const newGame = () => browse(NEW_GAME);
 function applyLook() {
   const theme = themes.byId(store.get('theme'));
   const t = themes.chrome(theme);
-  win.setBackgroundMaterial(t.mica ? 'mica' : 'none');
-  win.setBackgroundColor(t.mica ? '#00000000' : t.overlay);
+  win.setBackgroundColor(t.overlay);
   win.setTitleBarOverlay({ color: t.overlay, symbolColor: t.symbol, height: barHeight() });
   send('theme', t);
   send('icons', icons.forShell(store.get('icons')));
