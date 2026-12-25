@@ -1,6 +1,7 @@
 // A theme is a dark room with one light in it. chess.com derives its surfaces, text and borders from the
 // --color-gray-* and --color-green-* ramps on :root, so a theme sets those two ramps, plus one soft light behind the
-// page. Each theme also names the board and clock that belong to it; those are drawn by looks.js.
+// page. Each theme also names the board, the clock and the set of effects that belong to it.
+const effects = require('./effects');
 const { deflateSync, deflateRawSync, inflateRawSync, crc32 } = require('node:zlib');
 
 // Colours are OKLCH, [lightness, chroma, hue], so every theme is equally deep whatever its hue.
@@ -12,19 +13,31 @@ const ACCENTS = { 25: .97, 50: .95, 75: .92, 100: .88, 200: .8, 300: .7, 400: .6
 // strength] of each pool of light, in % of the page. `cast`: what the board throws on the page around it.
 // `power` and `glow` are how strong those two are. Everything here can be changed by hand: see `dress`.
 const THEMES = [
-  { id: 'carbon', name: 'Carbon', note: 'Black metal under a white lamp', board: 'graphite', clock: 'key', tint: [0, 0], lit: [.955, .003, 260],
-    light: [[62, 58, 38, -14, [.80, .012, 250], .17]], cast: [.62, .02, 255] },
-  { id: 'midnight', name: 'Midnight', note: 'Deep water, moon from the left', board: 'tide', clock: 'line', tint: [.034, 258], lit: [.80, .085, 245],
-    light: [[74, 78, 8, -18, [.62, .15, 250], .42], [60, 50, 96, 112, [.45, .12, 268], .25]], cast: [.60, .12, 240] },
-  { id: 'forest', name: 'Evergreen', note: 'Pine, light through the canopy', board: 'facet', clock: 'dial', tint: [.021, 168], lit: [.82, .085, 163],
-    light: [[66, 74, 88, -16, [.68, .13, 160], .34], [50, 46, 0, 108, [.46, .08, 190], .24]], cast: [.62, .11, 162] },
-  { id: 'dusk', name: 'Dusk', note: 'Plum sky, copper on the horizon', board: 'dusk', clock: 'glow', tint: [.028, 318], lit: [.81, .085, 48],
-    light: [[92, 44, 42, 116, [.70, .14, 45], .46], [110, 84, 60, 116, [.46, .14, 325], .42]], cast: [.62, .12, 25] },
-  { id: 'aurora', name: 'Aurora', note: 'Polar night, green into violet', board: 'aurora', clock: 'line', tint: [.027, 275], lit: [.85, .07, 185],
-    light: [[58, 62, 20, -20, [.74, .13, 172], .36], [56, 70, 78, -22, [.56, .17, 292], .40]], cast: [.62, .11, 220] },
-  { id: 'oled', name: 'OLED', note: 'True black, only the board is lit', board: 'vinyl', clock: 'key', tint: [0, 0], lit: [.80, .125, 140],
+  { id: 'carbon', name: 'Carbon', note: 'Black metal under a white lamp', board: 'graphite', clock: 'key', fx: 'impact', tint: [0, 0], lit: [.955, .003, 260],
+    light: [[62, 58, 38, -14, [.84, .014, 250], .24], [70, 40, 70, 116, [.60, .02, 255], .10]], cast: [.66, .02, 255] },
+  { id: 'midnight', name: 'Midnight', note: 'Deep water, moon from the left', board: 'tide', clock: 'line', fx: 'comet', tint: [.040, 260], lit: [.80, .095, 243],
+    light: [[74, 82, 6, -18, [.64, .17, 248], .48], [64, 54, 98, 114, [.46, .16, 272], .36]], cast: [.60, .14, 245] },
+  { id: 'aurora', name: 'Aurora', note: 'Polar night, green into violet', board: 'aurora', clock: 'frame', fx: 'echo', tint: [.030, 280], lit: [.87, .09, 178],
+    light: [[62, 66, 14, -20, [.78, .16, 168], .42], [62, 76, 84, -22, [.56, .21, 298], .50]], cast: [.62, .13, 230] },
+  { id: 'forest', name: 'Evergreen', note: 'Pine, light through the canopy', board: 'facet', clock: 'dial', fx: 'focus', tint: [.024, 166], lit: [.83, .105, 160],
+    light: [[66, 78, 90, -16, [.72, .15, 156], .38], [56, 50, -2, 110, [.46, .10, 185], .32]], cast: [.62, .12, 160] },
+  { id: 'dusk', name: 'Dusk', note: 'Plum sky, copper on the horizon', board: 'dusk', clock: 'glow', fx: 'comet', tint: [.034, 325], lit: [.81, .10, 42],
+    light: [[96, 46, 42, 116, [.72, .16, 42], .52], [110, 88, 60, 118, [.46, .17, 335], .48]], cast: [.62, .14, 20] },
+  { id: 'sakura', name: 'Sakura', note: 'Blossom at night', board: 'bloom', clock: 'outline', fx: 'echo', tint: [.032, 345], lit: [.84, .09, 355],
+    light: [[66, 72, 88, -16, [.74, .17, 355], .42], [60, 60, 2, 112, [.50, .17, 300], .38]], cast: [.68, .14, 352] },
+  { id: 'ember', name: 'Ember', note: 'Coals in a dark room', board: 'ember', clock: 'level', fx: 'impact', tint: [.020, 32], lit: [.78, .15, 50],
+    light: [[100, 52, 50, 120, [.66, .20, 38], .54], [44, 40, 92, -14, [.52, .14, 25], .18]], cast: [.62, .17, 38] },
+  { id: 'glacier', name: 'Glacier', note: 'Cold light through ice', board: 'glass', clock: 'ticks', fx: 'focus', tint: [.022, 225], lit: [.93, .035, 215],
+    light: [[80, 66, 50, -22, [.88, .07, 218], .40], [54, 50, 104, 108, [.56, .12, 240], .28]], cast: [.78, .07, 222] },
+  { id: 'royal', name: 'Royal', note: 'Violet velvet, gold thread', board: 'velvet', clock: 'duo', fx: 'comet', tint: [.040, 298], lit: [.85, .115, 86],
+    light: [[74, 78, 10, -18, [.54, .20, 296], .48], [46, 44, 96, 112, [.74, .13, 80], .24]], cast: [.56, .16, 296] },
+  { id: 'neon', name: 'Neon', note: 'A city after rain', board: 'grid', clock: 'frame', fx: 'steps', tint: [.034, 285], lit: [.74, .20, 345],
+    light: [[58, 72, -2, 26, [.74, .15, 210], .38], [58, 76, 102, 70, [.64, .26, 342], .42]], cast: [.62, .20, 320] },
+  { id: 'garnet', name: 'Garnet', note: 'Wine red, plain and quiet', board: 'garnet', clock: 'key', fx: 'quiet', tint: [.030, 14], lit: [.93, .022, 20],
+    light: [[72, 66, 24, -18, [.56, .19, 18], .46], [50, 44, 96, 114, [.44, .13, 5], .24]], cast: [.52, .16, 18] },
+  { id: 'oled', name: 'OLED', note: 'True black, only the board is lit', board: 'vinyl', clock: 'key', fx: 'quiet', tint: [0, 0], lit: [.80, .125, 140],
     light: [[62, 58, 38, -14, [.80, .012, 250], .34], [60, 50, 96, 112, [.60, .012, 250], .2]], power: 0, cast: null, glow: 0, lightness: { 700: .18, 800: 0, 900: 0 } },
-  { id: 'classic', name: 'Classic', note: 'chess.com as shipped', board: 'site', clock: 'site', tint: [.004, 75], lit: [.63, .14, 134], ink: '#fff',
+  { id: 'classic', name: 'Classic', note: 'chess.com as shipped', board: 'site', clock: 'site', fx: 'quiet', tint: [.004, 75], lit: [.63, .14, 134], ink: '#fff',
     light: [], cast: null, site: false },
 ];
 
@@ -92,7 +105,7 @@ function clean(e) {
   const b = e.board, squares = Array.isArray(b?.c) ? b.c.slice(0, 2).map(color) : [];
   const board = typeof b?.id === 'string' && /^[a-z]{1,16}$/.test(b.id) && squares.length === 2 && squares.every(Boolean) && color(b.light) ? { id: b.id, c: squares, light: color(b.light) } : undefined;
   return some({ room: color(e.room), key: color(e.key), lights: lights?.some((l) => some(l)) ? lights : undefined,
-    power: within(e.power, 0, 2), size: within(e.size, .4, 2), glow: within(e.glow, 0, 2), grain: within(e.grain, 0, 6), board }) ?? {};
+    power: within(e.power, 0, 2), size: within(e.size, .4, 2), glow: within(e.glow, 0, 2), grain: within(e.grain, 0, 6), board, fx: effects.clean(e.fx) }) ?? {};
 }
 
 /** A theme with changes made to it. The room may take any hue but stays dark, because chess.com's text is white. */
@@ -185,7 +198,7 @@ function chrome(t) {
 
 /** What the Look panel needs to draw each theme as a small picture of itself, and to change it. */
 const summary = (s) => all(s).map((t) => ({ id: t.id, name: t.name, note: t.note, board: t.board, clock: t.clock, own: Boolean(t.own), plain: !onSite(t), edited: Object.keys(t.edits).length > 0,
-  scene: [...light(t), tokens(t).page].join(', '), face: tokens(t).face, page: tokens(t).page, lit: hex(t.lit), look: t.edits.board ?? null,
+  scene: [...light(t), tokens(t).page].join(', '), face: tokens(t).face, page: tokens(t).page, lit: hex(t.lit), look: t.edits.board ?? null, fx: t.fx,
   lights: t.light.map((l) => ({ c: hex(l[4]), x: l[2], y: l[3] })), power: t.power ?? 1, size: t.size ?? 1, glow: t.glow ?? 1, grain: t.grain ?? ((t.power ?? 1) ? 1 : 0) }));
 
 module.exports = { THEMES, all, current, lch, tidy, encode, decode, siteCss, tokens, chrome, summary };

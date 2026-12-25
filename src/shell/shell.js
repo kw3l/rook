@@ -23,6 +23,7 @@ const state = { nav: [], themes: [], settings: {}, panel: null, stats: null, sta
   renderGames({ tabs: [], browsing: true });
   renderLook();
   renderSettings();
+  $('#discord').hidden = $('#discord-note').hidden = !init.discord;
 
   rook.onNav(onNav);
   rook.onTheme(applyTheme);
@@ -264,14 +265,8 @@ function renderLook() {
   $('#look-icons').innerHTML = state.looks.icons.map((s) => pick('icons', s.id, s.name, `<i class="sw ic ${s.samples ? '' : 'own'}">${s.samples?.join('') ?? ''}</i>`)).join('');
   $('#look-pieces').innerHTML = pieces.map((p) => pick('pieces', p.id, p.name, `<i class="sw sq pc ${p.img ? '' : 'own'}">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : ''}</i>`)).join('');
   $('#look-clock').innerHTML = clocks.map((c) => pick('clock', c.id, c.name, `<i class="face" data-face="${c.id}">${c.id === 'site' ? '<em>4:06</em>' : ''}</i>`)).join('');
-  for (const host of document.querySelectorAll('[data-face]')) {
-    if (host.dataset.face === 'site') continue;
-    const face = RookClock.create(host.dataset.face);
-    host.append(face.root);
-    samples.push(face);
-    rest(face);
-    onShow(host.closest('.pick'), () => showClock(face));
-  }
+  faces();
+  for (const host of document.querySelectorAll('[data-face]')) if (host.dataset.face !== 'site') onShow(host.closest('.pick'), () => showClock(samples.find((f) => f.style === host.dataset.face)));
   drawBoards();
   $('.plain[data-theme-id]').onclick = () => useTheme('classic');
   renderThemes();
@@ -279,8 +274,41 @@ function renderLook() {
   wireParts();
   for (const c of document.querySelectorAll('.pick [data-live]')) onShow(c.closest('.pick'), () => showBoard(c));
   for (const b of document.querySelectorAll('.pick')) b.onclick = () => { state.settings[b.dataset.key] = b.dataset.id; const patch = { [b.dataset.key]: b.dataset.id, ...partOfMine(b.dataset.key, b.dataset.id) }; syncLook(); rook.setSettings(patch); };
-  for (const i of document.querySelectorAll('[data-look]')) i.onchange = () => { state.settings[i.dataset.look] = i.checked; samples.forEach(rest); rook.setSettings({ [i.dataset.look]: i.checked }); if (i.dataset.look === 'effects') { drawBoards(); syncStudio(); playDemo(); } };
+  for (const i of document.querySelectorAll('[data-look]')) i.onchange = () => {
+    const key = i.dataset.look, patch = { [key]: i.checked, ...(key === 'fxShared' && i.checked ? { fx: fxNow() } : {}) }; // what you have now is what every theme gets
+    Object.assign(state.settings, patch);
+    rook.setSettings(patch);
+    if (key === 'clockLow') faces();
+    samples.forEach(rest);
+    if (['effects', 'motion', 'fxShared'].includes(key)) { drawBoards(); syncStudio(); playDemo(); }
+  };
+  for (const b of document.querySelectorAll('[data-tick]')) b.onclick = () => { state.settings.clockTick = b.dataset.tick; rook.setSettings({ clockTick: b.dataset.tick }); faces(); syncLook(); const on = samples.find((f) => f.style === state.settings.clock) ?? samples[0]; showClock(on); };
+  for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => showLeaf(b.dataset.tab);
+  $('.tabs').onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], all = [...document.querySelectorAll('[data-tab]')]; if (!d) return; const next = all[(all.indexOf(document.activeElement) + d + all.length) % all.length]; next.focus(); showLeaf(next.dataset.tab); };
+  showLeaf('theme');
   syncLook();
+}
+
+/** The clock faces in the panel, made again when how they count changes. */
+function faces() {
+  for (const f of samples.splice(0)) { clearTimeout(f.timer); f.root.remove(); }
+  for (const host of document.querySelectorAll('[data-face]')) {
+    if (host.dataset.face === 'site') continue;
+    const face = RookClock.create(host.dataset.face, { tick: state.settings.clockTick, low: state.settings.clockLow });
+    face.style = host.dataset.face;
+    host.append(face.root);
+    samples.push(face);
+    rest(face);
+  }
+}
+
+/** One part of the look at a time. */
+function showLeaf(id) {
+  state.leaf = id;
+  for (const b of document.querySelectorAll('[data-tab]')) { const on = b.dataset.tab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
+  for (const l of document.querySelectorAll('[data-leaf]')) l.hidden = l.dataset.leaf !== id;
+  $('#panel').scrollTop = 0;
+  syncDemo();
 }
 
 // ---- chess.com's buttons: a tick for each part, and the ones you pointed at
@@ -311,24 +339,22 @@ function syncParts() {
 }
 
 /** The chosen board's colours; chess.com's own when that's what you picked. */
-const CHESSCOM = { c: ['#ebecd0', '#739552'], light: '#ffffff' };
+const CHESSCOM = { c: ['#ebecd0', '#739552'], light: '#f0a800' };
 /** How RookBoards draws it: a surface of its own, or plain squares. */
 const shaderOf = (id) => (state.looks.living.some((b) => b.id === id) ? id : 'flat');
-const NO_FX = { move: 0, trail: 0, burst: 0, check: 0, edge: 0 };
-/** A board in the colours and effects in use; `own` are colours chosen for it. */
-const boardLook = (id = state.settings.board, own = state.settings.edits?.[state.settings.theme]?.board) => {
+const NO_FX = { move: 0, trail: 'off', land: 'off', capture: 'off', check: 'off', mate: 'off', turn: 'off' };
+/** A board in the colours of a theme and with its effects; `own` are colours chosen for it. */
+const boardLook = (id = state.settings.board, own = state.settings.edits?.[state.settings.theme]?.board, theme = state.settings.theme) => {
   const b = [...state.looks.living, ...state.looks.boards].find((x) => x.id === id);
-  return { ...(b?.c ? b : CHESSCOM), ...(own?.id === id ? { c: own.c, light: own.light, own: true } : {}), fx: { ...state.settings.fx, ...(state.settings.effects ? {} : NO_FX) } };
+  return { ...(b?.c ? b : CHESSCOM), ...(own?.id === id && b?.c ? { c: own.c, light: own.light, own: true } : {}), fx: { ...fxNow(theme), ...(state.settings.effects ? {} : NO_FX) } };
 };
 
 function syncLook() {
   for (const b of document.querySelectorAll('.pick')) b.setAttribute('aria-pressed', String(state.settings[b.dataset.key] === b.dataset.id));
   for (const i of document.querySelectorAll('[data-look]')) i.checked = Boolean(state.settings[i.dataset.look]);
   for (const b of document.querySelectorAll('[data-theme-id]')) b.setAttribute('aria-pressed', String(b.dataset.themeId === state.settings.theme));
-  for (const key of ['board', 'clock', 'pieces', 'icons']) {
-    const list = key === 'board' ? [...state.looks.living, ...state.looks.boards] : key === 'clock' ? state.looks.clocks : state.looks[key];
-    $(`[data-fold="${key}"] em`).textContent = list.find((x) => x.id === state.settings[key])?.name ?? '';
-  }
+  $('[data-fold="icons"] em').textContent = state.looks.icons.find((x) => x.id === state.settings.icons)?.name ?? '';
+  for (const b of document.querySelectorAll('[data-tick]')) b.setAttribute('aria-pressed', String(b.dataset.tick === state.settings.clockTick));
   document.documentElement.style.setProperty('--square', boardLook().c[1]);
   syncParts();
   syncStudio();
@@ -339,11 +365,11 @@ function onShow(button, show) {
   button.addEventListener('pointerenter', show);
   button.addEventListener('focus', () => { if (button.matches(':focus-visible')) show(); });
 }
-const rest = (face) => face.set({ text: '4:06', running: true, motion: false, total: 300 });
-/** The turn goes away, comes back, and then time runs low. */
+const rest = (face) => face.set({ text: '3:42', running: true, motion: false, total: 300 });
+/** The turn goes away, comes back, the clock runs, and then time gets short. */
 function showClock(face) {
   clearTimeout(face.timer);
-  const steps = [[{ text: '4:06', running: false }, 500], [{ text: '4:06', running: true }, 1300], [{ text: '0:08', running: true }, 1100]];
+  const steps = [[{ text: '3:42', running: false }, 450], [{ text: '3:42', running: true }, 900], [{ text: '3:41', running: true }, 1000], [{ text: '3:40', running: true }, 1000], [{ text: '3:39', running: true }, 900], [{ text: '0:14', running: true }, 1000], [{ text: '0:08', running: true }, 900]];
   const next = () => {
     const [s, ms] = steps.shift() ?? [];
     if (!s) return rest(face);
@@ -353,7 +379,7 @@ function showClock(face) {
   next();
 }
 /** A sample in the panel: a theme's card shows that theme's own board colours. */
-const lookOf = (canvas) => { const t = state.themes.find((x) => x.id === canvas.dataset.of); return t ? boardLook(canvas.dataset.live, t.look) : boardLook(canvas.dataset.live); };
+const lookOf = (canvas) => { const t = state.themes.find((x) => x.id === canvas.dataset.of); return t ? boardLook(canvas.dataset.live, t.look, t.id) : boardLook(canvas.dataset.live); };
 function drawBoards() {
   for (const c of document.querySelectorAll('[data-live]')) RookBoards.sample(shaderOf(c.dataset.live), c, lookOf(c));
 }

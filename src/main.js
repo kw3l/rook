@@ -18,6 +18,7 @@ const { dailyGames } = require('./daily');
 const { AD_PATTERNS } = require('./blocklist');
 const { createStats } = require('./stats');
 const { createUpdates, REPO } = require('./updates');
+const { createDiscord, available: discordReady } = require('./discord');
 const browserLogin = require('./browser-login');
 const firefoxLogin = require('./firefox-login');
 
@@ -506,7 +507,7 @@ function onGameReport(entry, r) {
     const before = entry.game;
     entry.game = {
       name: them.name || 'Opponent', rating: them.rating, time: us.time, theirTime: them.time,
-      myTurn: us.turn, clocked: us.turn || them.turn, white: (us === r.bottom) === r.white, bottomWhite: r.white, position: r.position, url: urlOf(entry), over: false,
+      myTurn: us.turn, clocked: us.turn || them.turn, white: (us === r.bottom) === r.white, bottomWhite: r.white, position: r.position, url: urlOf(entry), over: false, began: (before && !before.over && before.began) || Date.now(),
     };
     if (entry.id === browseId) browseId = null; // it's a game now; the next page gets its own view
     if (inGame()) gameMode();
@@ -726,6 +727,20 @@ const isBot = (entry) => /\/play\/computer/.test(pathOf(urlOf(entry)));
 const UNSURE = 6; // reports, a little over two seconds
 const isLive = (e) => (isPlaying(e) && !isBot(e) && !isDaily(e)) || e.unsure >= UNSURE;
 const inGame = () => [...views.values()].some(isLive);
+/** What Discord may show: the kind of thing you're doing, not who against, and nothing while Rook sits in the tray. */
+const ACTIVITIES = [[/^\/(puzzles|puzzle)\b/, 'Solving puzzles'], [/^\/analysis\b/, 'Analysing'], [/^\/(lessons|learn|courses|openings|practice|endgames|vision|drills)\b/, 'Learning'], [/^\/(tv|events|watch|streamers|videos)\b/, 'Watching chess']];
+const discord = createDiscord({
+  enabled: () => Boolean(store.get('discord')),
+  doing() {
+    const all = [...views.values()], shown = views.get(active), on = (e) => isPlaying(e) && !e.game.pending && !isDaily(e);
+    const e = shown && on(shown) ? shown : all.find(on);
+    if (e) return { details: isBot(e) ? 'Playing the computer' : 'Playing a live game', state: `As ${e.game.white ? 'White' : 'Black'}`, since: e.game.began };
+    if (!win?.isVisible()) return null;
+    if (page) return { details: 'Looking back at games' };
+    const path = shown ? pathOf(urlOf(shown)).replace(/^\/[a-z]{2}(?=\/)/, '') : '';
+    return { details: shown && isPlaying(shown) ? 'Playing a daily game' : ACTIVITIES.find(([re]) => re.test(path))?.[1] ?? 'Between games' };
+  },
+});
 /** Reviews, evaluations and your opening results stay shut while a live game is on. */
 const noHelp = () => { if (inGame()) throw new Error('Stats and reviews are closed while a live game is on.'); };
 const stopReview = () => reviewing?.abort();
@@ -881,6 +896,7 @@ function wireIpc() {
     looks: looks.summary(),
     icons: icons.forShell(store.get('icons')),
     update: updates.get(),
+    discord: discordReady,
   }));
 
   const entryOf = (wc) => [...views.values()].find((e) => e.view.webContents === wc);
@@ -929,13 +945,14 @@ function wireIpc() {
     store.set(partial);
     if ('hide' in partial || 'hidden' in partial) store.set({ hide: parts.tidyHide(store.get('hide')), hidden: parts.tidyOwn(store.get('hidden')) });
     if (['edits', 'mine', 'fx'].some((k) => k in partial)) store.set(looks.tidy(store.all()));
+    if ('discord' in partial) discord.changed();
     if ('zoom' in partial) setZoom(Number(partial.zoom) || 1);
     if (looks.KEYS.some((k) => k in partial && partial[k] !== prev[k])) applyLook();
     send('settings', store.all());
   });
 
   on('theme:copy', () => clipboard.writeText(looks.share(store.all())));
-  handle('theme:paste', () => looks.unshare(clipboard.readText())); // only when you press the button
+  handle('theme:paste', async () => looks.unshare(await clipboard.readText())); // only when you press the button
 
   handle('stats', (_e, username) => stats.fetch(username));
   handle('stats:cached', (_e, username) => stats.cached(username));
@@ -1002,6 +1019,7 @@ app.whenReady().then(() => {
 
   setInterval(refreshDaily, 60e3);
   updates.start();
+  discord.start();
 
   // Warm the stats cache in the background so the panel opens instantly.
   const user = store.get('username');

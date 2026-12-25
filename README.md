@@ -29,44 +29,46 @@ Rook runs the real chess.com in a window of its own, so your account, games and 
 
 ## Themes
 
-Each theme is a dark room with one light in it, and brings the board and clock that belong there. One click changes
-all of it, in chess.com's pages and in Rook's own. One more gives you chess.com's own look back.
+Twelve themes. Each is a dark room with one light in it, and brings the board, the clock and the effects that belong there.
+One click changes all of it, in chess.com's pages and in Rook's own. One more gives you chess.com's own look back.
 
-![Carbon, Midnight, Evergreen, Dusk, Aurora, and a theme somebody could make](docs/themes.webp)
+![The twelve themes on the same game](docs/themes.webp)
 
-<div align="center"><sub>Carbon, Midnight, Evergreen, Dusk, Aurora, and one made in Rook. OLED, in true black, is there too.</sub></div>
+<div align="center"><sub>Carbon, Midnight, Aurora, Evergreen, Dusk, Sakura, Ember, Glacier, Royal, Neon, Garnet, and OLED in true black.</sub></div>
 
 ## Make it yours
 
-![A theme being made, with its two lights placed around the window](docs/studio.webp)
+![The Effects tab, with a small board that plays each effect as you choose it](docs/effects.webp)
 
-- **Colours**: the page, the buttons, the squares and the last move, with a picker or a colour code.
+- **Effects**: pick a set, then change any part of it: the trail, the landing, captures, check, checkmate, whose turn it is
+  and the last move. Each has its own styles and strength. A small board plays what you choose as you choose it.
+- **Colours**: the page, the buttons, the squares and the effects, with a picker or a colour code.
 - **Light**: drag two lights to where they should shine from, and set their colour, strength and size.
-- **Effects**: how strong, wide and fast the board's effects are, on any board. Each can be off, or all at once.
 - **Buttons**: show or hide nearly forty parts of chess.com's pages, from Flip board to ratings. Anything else you can point at
   and hide, and bring back later.
-- **Parts**: boards, clocks, fifteen piece sets and five icon sets, in any combination, and your own CSS.
+- **Parts**: boards, ten clocks, fifteen piece sets and five icon sets, in any combination, and your own CSS.
 
 Save the result as a theme of your own, or press **Copy to share** and send it to someone. They press
 **Paste a theme**. Such a text can only hold colours, numbers and a name.
 
 ## Boards that show the move
 
-Every board, chess.com's own included, can show a streak to where the piece went, a burst when something is taken, a red
-glow under a king in check, and a lit edge on the side whose turn it is. Plain boards keep solid squares and quiet
-effects. Five living boards also have a surface that moves for under a second after each move.
+Every board, chess.com's own included, can draw the way the piece went, break a captured piece into shards, light up a king in
+check, dim the room at checkmate, and mark the side whose turn it is. On chess.com's boards the effects take the colour of
+that board's own highlights. Ten living boards also have a surface that moves for under a second after each move.
 
-![Four of the living boards playing the same moves](docs/boards.webp)
+![Six of the living boards playing the same moves, each with its own effects](docs/boards.webp)
 
-In a live game against a person the board holds still, and the check glow and burst stay off. Rook never moves or
-animates the pieces themselves, so dragging is chess.com's own.
+A king in check isn't marked while you play a person, and one switch keeps live games free of effects altogether. Rook never
+moves or animates chess.com's pieces, so dragging is chess.com's own.
 
 ## Clocks
 
 Large digits that keep their size and place from the first minute to the last tenth, and turn red when time is short.
-Bot games without a timer get a stopwatch for each side.
+The meters glide instead of jumping, and the turn changes hands the moment the move is made. Bot games without a timer get a
+stopwatch for each side.
 
-![The four clocks: waiting, running, low and nearly out of time](docs/clocks.webp)
+![The ten clocks: waiting, running and nearly out of time](docs/clocks.webp)
 
 ## Statistics
 
@@ -152,7 +154,13 @@ installed until you press it, and never during a live game.
 | Midnight | The moon over deep water | Tide | Line |
 | Evergreen | Daylight through pines | Facet | Dial |
 | Dusk | Copper on the horizon, under a plum sky | Dusk | Glow |
-| Aurora | Northern lights, green into violet | Aurora | Line |
+| Aurora | Northern lights, green into violet | Aurora | Frame |
+| Sakura | Blossom at night | Blossom | Outline |
+| Ember | Coals in a dark room | Ember | Level |
+| Glacier | Cold light through ice | Glass | Seconds |
+| Royal | Violet velvet, gold thread | Velvet | Duo |
+| Neon | A city after rain | Grid | Frame |
+| Garnet | Wine red, plain and quiet | Garnet | Key |
 | OLED | None: true black, only the board is lit | Club | Key |
 
 
@@ -163,10 +171,14 @@ installed until you press it, and never during a live game.
 | Graphite | Dark metal under a lamp | The light follows the piece |
 | Facet | Cut green stone | A glint runs from square to square |
 | Aurora | Northern lights | A fold runs through them |
+| Blossom | Pink into violet | A soft ring opens |
+| Ember | Coals, dark at the top | The square glows and cools |
+| Glass | Clear blue glass | Light sweeps over it |
+| Velvet | Purple cloth | Gold runs along the seams |
+| Grid | Neon tubes | The lines flare outward |
 
 
-There are eight plain boards as well, chess.com's own among them. The movement can be switched on for live games in Look. Rook follows Windows'
-setting for reduced motion.
+There are nine plain boards as well, chess.com's own among them. Rook follows Windows' setting for reduced motion.
 
 </details>
 
@@ -226,6 +238,8 @@ Electron and plain JavaScript, with no build step apart from the installer's.
 src/main.js           window, pages, game tabs, tray, notifications
 src/themes.js         themes: their colours, light, and the board and clock they bring
 src/looks.js          clocks, boards, pieces, sizing and the restyle
+src/effects.js        the board's effects: styles, strengths and sets
+src/discord.js        what you're doing, on your Discord profile
 src/icons.js          icon sets
 src/parts.js          the parts of chess.com's pages you can hide
 src/site/             runs in chess.com's pages: clocks, boards and effects, game state

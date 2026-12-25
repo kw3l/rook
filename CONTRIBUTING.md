@@ -19,9 +19,11 @@ settings and a sign-in of its own, so your everyday Rook stays as it is.
 | What | Where |
 | --- | --- |
 | A plain board: two square colours and one for the last move | `BOARDS` in `src/looks.js` |
-| A theme: its colours, its light, its board and clock | `THEMES` in `src/themes.js` |
+| A theme: its colours, its light, its board, clock and effects | `THEMES` in `src/themes.js` |
 | A part of chess.com's pages to show or hide | `GROUPS` in `src/parts.js` |
 | A living board: one small WebGL shader | `SHADERS` in `src/site/boards.js`, `LIVING` in `src/looks.js` |
+| An effect style | `CHOICES` in `src/effects.js`, drawn in `src/site/boards.js` |
+| A set of effects | `SETS` in `src/effects.js` |
 | A clock | `src/site/clock.js`, `src/site/clock.css`, `CLOCKS` in `src/looks.js` |
 
 Something on chess.com's pages looks wrong in Rook? They change often. A screenshot and the page's address are already a

@@ -12,11 +12,14 @@ const DEFAULTS = {
   edits: {}, // changes made to a theme, by its id
   mine: [], // themes of your own
   effects: true, // on any board
-  fx: { surface: 1, move: 1, trail: 1, width: 1, stay: 1, burst: 1, check: 1, edge: 1, speed: 1 }, // how strong each is
+  fx: null, // and the ones used on every theme, when you want that (effects.js); a theme's own changes are in `edits`
+  fxShared: false,
+  fxLive: true, // also in live games against people
   fitBoard: true,
   boardSize: 1, // the share of the room it has, set by dragging its corner
   motion: true,
-  liveMotion: false, // boards hold still in live games against people
+  clockTick: 'roll', // how a clock's numbers change: roll, fade or still
+  clockLow: true, // clocks turn red when time is short
   restyle: true,
   words: true, // the word on Resign, Undo and the like, which chess.com shows as bare icons
   inSight: true, // the buttons beside the board, which chess.com shows only under the pointer
@@ -28,6 +31,7 @@ const DEFAULTS = {
   flashOnTurn: true,
   blockAds: true,
   checkUpdates: true,
+  discord: false, // what you're doing, on your Discord profile
   startPage: 'https://www.chess.com/play',
   zoom: 1,
   customCss: '',

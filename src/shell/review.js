@@ -123,6 +123,7 @@ function menOf(fen) {
   return out;
 }
 
+const SLIDE = 150; // ms until a piece is there, as in pages.css
 function goPly(rv, root, to) {
   const { data: r, game: g } = rv;
   const step = Math.max(0, Math.min(r.moves.length, to));
@@ -168,10 +169,13 @@ function goPly(rv, root, to) {
     }
     const [x, y] = place(index(m.uci.slice(2, 4)));
     const [fx, fy] = place(index(m.uci.slice(0, 2)));
-    rv.living?.land(x + 0.5, y + 0.5, { still: !forward, from: [fx + 0.5, fy + 0.5], capture: m.san.includes('x') });
+    const before = menOf(r.moves[step - 2]?.fen ?? r.start), to = index(m.uci.slice(2, 4)), gone = m.san.includes('x') ? before.get(to) ?? (m.fen.split(' ')[1] === 'w' ? 'P' : 'p') : null; // a pawn that passed by stood beside it
+    const face = (p) => `https://images.chesscomfiles.com/chess-themes/pieces/${set}/150/${p === p.toUpperCase() ? 'w' : 'b'}${p.toLowerCase()}.png`;
+    rv.living?.land(x + 0.5, y + 0.5, { still: !forward, from: [fx + 0.5, fy + 0.5], took: gone && { src: face(gone) }, src: face(before.get(index(m.uci.slice(0, 2))) ?? 'P'), sliding: motionOn() });
+    clearTimeout(rv.arrives); rv.arrives = setTimeout(() => rv.living?.hit(), SLIDE);
   } else rv.living?.clear();
   const king = m && /[+#]/.test(m.san) && [...menOf(m.fen)].find(([, p]) => p === (m.fen.split(' ')[1] === 'w' ? 'K' : 'k'));
-  rv.living?.check(king ? place(king[0]).map((v) => v + 0.5) : null);
+  rv.living?.check(king ? place(king[0]).map((v) => v + 0.5) : null, Boolean(m?.san.includes('#')));
   // After a slip, show what was better.
   const slip = m && ['blunder', 'mistake', 'inaccuracy'].includes(m.mark) && m.bestUci;
   $('.arrow', root).innerHTML = slip ? arrow(place(index(m.bestUci.slice(0, 2))), place(index(m.bestUci.slice(2, 4)))) : '';

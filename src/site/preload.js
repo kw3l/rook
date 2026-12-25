@@ -1,8 +1,8 @@
 // Runs in every chess.com page before the page itself. It exposes nothing to the page.
 //  1. Inserts Rook's styles before anything is painted, so a page never shows its old colours first.
 //  2. Puts the chosen clock on chess.com's clocks, and a stopwatch on games that have none.
-//  3. Lays Rook's board, or only its effects, under the pieces. Pieces and dragging are never touched. In a live game against a
-//     person it holds still, and shows only what chess.com shows itself.
+//  3. Lays Rook's board, or only its effects, around the pieces. Pieces and dragging are never touched. In a live game against a
+//     person it shows only what chess.com shows itself.
 //  4. Lets you drag the board's corner to size it.
 //  5. Reports the game on this page (if any) so Rook can show it in the top bar.
 const { ipcRenderer, webFrame } = require('electron');
@@ -26,7 +26,7 @@ function start() {
   const motion = () => look.motion && !calm.matches;
   /** A game on the clock against a person (games against the computer have another kind of clock). */
   const live = () => Boolean(document.querySelector('.clock-component')) && !isOver();
-  const boardMotion = () => motion() && (look.liveMotion || !live());
+  const boardMotion = () => motion() && (look.fxLive || !live());
   calm.addEventListener('change', () => { living?.board.setMotion(boardMotion()); for (const c of clocks.values()) c.draw(); });
 
   ipcRenderer.on('site:look', (_e, next) => {
@@ -40,10 +40,11 @@ function start() {
       if (old) webFrame.removeInsertedCSS(old);
     }
     if (look.size && document.body?.style.getPropertyPriority('--modifiedBoardWidth')) document.body.style.removeProperty('--modifiedBoardWidth'); // the sheet has it now
-    if (was.clock !== look.clock) for (const [host, c] of clocks) unmount(host, c);
-    if (look.board) living?.board.setLook(look.board);
+    if (['clock', 'clockTick', 'clockLow'].some((k) => was[k] !== look[k])) for (const [host, c] of clocks) unmount(host, c);
+    if (look.board) living?.board.setLook(lookNow());
     living?.board.setMotion(boardMotion());
     scan();
+    if (JSON.stringify(was.board?.fx) !== JSON.stringify(look.board?.fx)) showAgain();
     stopwatches();
     for (const c of clocks.values()) c.draw();
   });
@@ -112,7 +113,7 @@ function start() {
   }
 
   function mount(host, kind) {
-    const face = globalThis.RookClock.create(look.clock);
+    const face = globalThis.RookClock.create(look.clock, { tick: look.clockTick, low: look.clockLow });
     let shown = null;
     const draw = () => {
       const time = text(kind.time, host);
@@ -160,7 +161,7 @@ function start() {
   function mountStopwatch(host) {
     const box = document.createElement('div');
     box.className = 'rk-watch';
-    const face = globalThis.RookClock.create(look.clock);
+    const face = globalThis.RookClock.create(look.clock, { tick: look.clockTick, low: look.clockLow });
     box.append(face.root);
     host.append(box);
     const draw = () => {
@@ -186,6 +187,26 @@ function start() {
   let living = null; // { board, host, watch }
   let undrawable = null; // a board this PC couldn't draw; not tried again on this page
   const square = (cls) => cls?.match(/\bsquare-(\d)(\d)\b/);
+  const manOf = (cls) => /\b[wb][kqrbnp]\b/.exec(cls)?.[0];
+
+  /** chess.com's boards each mark moves in a colour of their own. Rook's effects take it, made strong enough to see on any square. */
+  function marker(host) {
+    const [r, g, b] = [...host.querySelectorAll('.highlight[style*="opacity: 0.5"]')].filter((e) => !/rgb\((244, 42, 50|235, 97, 80)\)/.test(e.getAttribute('style'))).map((e) => getComputedStyle(e).backgroundColor.match(/\d+/g)?.slice(0, 3).map((v) => v / 255)).find(Boolean) ?? [1, 1, .2];
+    const hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo;
+    let h = !d ? 45 : hi === r ? 60 * (((g - b) / d + 6) % 6) : hi === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    if (h > 40 && h < 72) h = 43; // yellow disappears on a pale square; amber doesn't
+    const s = d ? .92 : 0, l = Math.min(.5, Math.max(.4, (hi + lo) / 2)), a = s * Math.min(l, 1 - l);
+    return `#${[0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, '0'); }).join('')}`;
+  }
+  let marks = null; // that colour, once a move has been marked
+  const lookNow = () => (look.board.light ? look.board : { ...look.board, light: marks ?? '#f0a800' });
+
+  /** Shows the last move once more, so you see on your own board what you just changed. Not while you're playing someone. */
+  let againSoon = 0;
+  function showAgain() {
+    clearTimeout(againSoon);
+    againSoon = setTimeout(() => { if (living && !live()) living.again(); }, 140);
+  }
 
   function dropBoard() {
     living.watch.disconnect();
@@ -201,7 +222,7 @@ function start() {
     try {
       board = globalThis.RookBoards.mount(host, look.living, {
         motion: boardMotion(),
-        look: look.board,
+        look: lookNow(),
       });
     } catch (err) { console.warn('Rook board:', err.message); }
     if (!board) undrawable = look.living;
@@ -210,31 +231,59 @@ function start() {
     // chess.com itself shows, so stepping back through a game gives the right square too.
     const squares = (sel) => [...host.querySelectorAll(sel)].map((e) => square(String(e.className))?.[0]).filter(Boolean);
     let timer = 0, marked = null, from = null;
+    let men = new Map(), again = null; // square -> piece before the next move | the last move, to show once more
+    const faces = new Map(); // a piece's picture, kept for when it's taken
+    /** Where every piece is now; also learns their pictures. */
+    const muster = () => {
+      men = new Map();
+      for (const e of host.querySelectorAll('.piece')) {
+        const cls = String(e.className), man = manOf(cls), sq = square(cls)?.[0];
+        if (!man || !sq) continue;
+        men.set(sq, man);
+        if (!faces.has(man)) { const src = /url\("([^"]+)"\)/.exec(getComputedStyle(e).backgroundImage)?.[1]; if (src) { faces.set(man, src); globalThis.RookBoards.warm(src); } }
+      }
+    };
+    /** The piece a move took: what stood on its square, or the pawn beside it when a pawn passed by. */
+    const takenBy = (man, was, to) => {
+      const there = men.get(to);
+      if (there && there[0] !== man[0]) return there;
+      const [a, b] = [square(was), square(to)];
+      const beside = man[1] === 'p' && a && b && a[1] !== b[1] ? men.get(`square-${b[1]}${a[2]}`) : null;
+      return beside && beside[0] !== man[0] ? beside : null;
+    };
     // piece -> where it was and is. chess.com can write a dragged piece's square several times, so only the net move counts.
     const shifts = new Map();
     const at = (sq) => { const [, f, r] = square(sq); return host.classList.contains('flipped') ? [8.5 - f, r - 0.5] : [f - 0.5, 8.5 - r]; };
     const settle = () => {
-      const lit = new Set(squares('.highlight')), men = new Set(squares('.piece'));
-      const ends = [...lit].filter((s) => men.has(s));
+      const lit = new Set(squares('.highlight')), stand = new Set(squares('.piece'));
+      const ends = [...lit].filter((s) => stand.has(s));
       const moved = [...shifts.values()].filter((m) => m.was !== m.sq);
       shifts.clear();
       const king = moved.length === 2 && moved.find((m) => m.king)?.sq; // castling moves two pieces
       const last = king || (moved.length <= 2 ? moved.at(-1)?.sq : null);
-      const forward = last && men.has(last) && (!lit.size || lit.has(last) || Boolean(king));
+      const forward = last && stand.has(last) && (!lit.size || lit.has(last) || Boolean(king));
       marked = forward ? last : ends.length === 1 ? ends[0] : null;
-      const left = [...lit].filter((s) => !men.has(s));
+      const left = [...lit].filter((s) => !stand.has(s));
       from = forward ? moved.find((m) => m.sq === marked)?.was ?? null : left.length === 1 ? left[0] : null;
       board.setMotion(boardMotion());
-      if (marked) board.land(...at(marked), { still: !forward, from: from && at(from), capture: forward && shownPly().san.includes('x') }); else board.clear();
+      if (!look.board.light && lit.size) { const c = marker(host); if (c !== marks) { marks = c; board.setLook(lookNow()); } }
+      const mover = forward && moved.find((m) => m.sq === marked), taken = mover && mover.man && !king ? takenBy(mover.man, mover.was, marked) : null;
+      const move = { from: from && at(from), took: taken && { src: faces.get(taken) }, src: mover ? faces.get(mover.man) : null };
+      const sliding = () => mover && mover.el.isConnected && !mover.el.classList.contains('dragging') && mover.el.style.transform !== '';
+      if (marked) board.land(...at(marked), { ...move, still: !forward, sliding: Boolean(sliding()) }); else board.clear();
+      if (sliding()) { const wait = () => (sliding() ? requestAnimationFrame(wait) : board.hit()); requestAnimationFrame(wait); }
+      again = marked ? { sq: marked, was: from, ...move } : null;
+      muster();
       attention();
+      for (const c of clocks.values()) c.draw(); // the other clock starts now, not at the next look
     };
     /** What the player should notice besides the move: whose turn it is, short time, a king in check. */
-    const attention = () => {
+    const attention = (afresh = false) => {
       const on = !isOver() && ['top', 'bottom'].find((w) => side(w).turn);
       board.turn(on || null, Boolean(on) && lowOn(on));
       const { san, white } = shownPly();
       const king = /[+#]/.test(san) && !live() ? square(String(host.querySelector(`.piece.${white ? 'b' : 'w'}k`)?.className))?.[0] : null;
-      board.check(king ? at(king) : null);
+      board.check(king ? at(king) : null, san.includes('#'), afresh);
     };
     const watch = new MutationObserver((list) => {
       let turned = false;
@@ -243,15 +292,16 @@ function start() {
         const now = m.target.className;
         if (typeof now !== 'string' || !/\bpiece\b/.test(now)) continue;
         const [a, b] = [square(m.oldValue), square(now)];
-        if (a && b && a[0] !== b[0]) shifts.set(m.target, { was: shifts.get(m.target)?.was ?? a[0], sq: b[0], king: /\b[wb]k\b/.test(now) });
+        if (a && b && a[0] !== b[0]) shifts.set(m.target, { was: shifts.get(m.target)?.was ?? a[0], sq: b[0], king: /\b[wb]k\b/.test(now), man: manOf(now), el: m.target });
       }
       if (shifts.size) { clearTimeout(timer); timer = setTimeout(settle, 20); } // once the highlights have caught up
       else if (turned && marked) { board.land(...at(marked), { still: true, from: from && at(from) }); attention(); }
     });
     watch.observe(host, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
+    muster();
     if (squares('.highlight').length) settle();
     board.setVisible(onScreen);
-    living = { board, host, watch, attention };
+    living = { board, host, watch, attention, again: () => { if (again) board.land(...at(again.sq), { ...again, from: again.was && at(again.was) }); attention(true); } };
     attention();
   }
 
@@ -265,10 +315,10 @@ function start() {
     dressBoard();
   }
 
-  let queued = false;
+  let queued = false, listed = 0;
   new MutationObserver(() => {
     // Mutation callbacks run before paint, so a new clock is never seen undressed.
-    if (!queued) { queued = true; queueMicrotask(() => { queued = false; scan(); }); }
+    if (!queued) { queued = true; queueMicrotask(() => { queued = false; scan(); const n = plies(); if (n !== listed) { listed = n; for (const c of clocks.values()) c.draw(); } }); }
   }).observe(document, { subtree: true, childList: true });
 
   setInterval(() => { timeControl(); stopwatches(); for (const c of clocks.values()) if (!c.watch) c.draw(); living?.attention(); }, 250);

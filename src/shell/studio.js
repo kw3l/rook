@@ -16,10 +16,23 @@ function push(patch) {
   timer ||= setTimeout(() => { timer = 0; const now = waiting; waiting = null; rook.setSettings(now); }, 40);
 }
 /** Settings coming back from Rook are a moment old, so they don't undo what you're dragging. */
-const keepEdits = (s) => (performance.now() - editedAt < 400 ? { ...s, edits: state.settings.edits, mine: state.settings.mine, fx: state.settings.fx } : s);
+const keepEdits = (s) => (performance.now() - editedAt < 400 ? { ...s, edits: state.settings.edits, mine: state.settings.mine, fx: state.settings.fx, fxShared: state.settings.fxShared } : s);
 
 const editsNow = () => state.settings.edits[state.settings.theme] ?? {};
 const change = (part) => push({ edits: { ...state.settings.edits, [state.settings.theme]: { ...editsNow(), ...part } } });
+
+/** The effects of a theme: its own, with your changes, or the ones you want on every theme. */
+function fxNow(id = state.settings.theme) {
+  const s = state.settings, own = s.fxShared ? s.fx : s.edits[id]?.fx;
+  return own ?? setFx(state.themes.find((t) => t.id === id)?.fx);
+}
+const setFx = (id) => (state.looks.effects.sets.find((x) => x.id === id) ?? state.looks.effects.sets[1]).fx;
+function changeFx(part, show) {
+  const fx = { ...fxNow(), ...part };
+  if (state.settings.fxShared) push({ fx }); else change({ fx });
+  syncStudio();
+  playDemo(show);
+}
 
 /** Your own theme remembers the board and clock you pick while it's on. */
 function partOfMine(key, id) {
@@ -116,7 +129,7 @@ const WELLS = {
   lamp1: [(t) => t.lights[1]?.c, (c) => lamp(1, { c })],
   light: [() => boardLook().c[0], (c) => squares({ 0: c })],
   dark: [() => boardLook().c[1], (c) => squares({ 1: c })],
-  move: [() => boardLook().light, (c) => squares({ light: c })],
+  fx: [() => fxNow().color ?? boardLook().light],
 };
 function lamp(i, part) {
   const lights = [0, 1].map((k) => ({ ...editsNow().lights?.[k] }));
@@ -125,7 +138,7 @@ function lamp(i, part) {
 }
 function squares(part) {
   const { c, light } = boardLook();
-  return { board: { id: state.settings.board, c: [part[0] ?? c[0], part[1] ?? c[1]], light: part.light ?? light } };
+  return { board: { id: state.settings.board, c: [part[0] ?? c[0], part[1] ?? c[1]], light } };
 }
 
 // ---- a colour picker that opens under the swatch
@@ -161,7 +174,7 @@ function openPicker(well) {
     if (!typed) { code.value = c; code.removeAttribute('aria-invalid'); }
     return c;
   };
-  const pickIt = (typed) => { const c = draw(typed); well.style.setProperty('--c', c); change(WELLS[key][1](c)); drawBoards(); };
+  const pickIt = (typed) => { const c = draw(typed); well.style.setProperty('--c', c); if (key === 'fx') changeFx({ color: c }); else change(WELLS[key][1](c)); drawBoards(); };
   const at = (e) => { const r = area.getBoundingClientRect(), to = (x) => Math.min(1, Math.max(0, x)); s = to((e.clientX - r.left) / r.width); v = top * (1 - to((e.clientY - r.top) / r.height)); pickIt(); };
   area.onpointerdown = (e) => { area.setPointerCapture(e.pointerId); at(e); };
   area.onpointermove = (e) => { if (area.hasPointerCapture(e.pointerId)) at(e); };
@@ -185,31 +198,90 @@ function openPicker(well) {
   show(WELLS[key][0](themeNow()));
 }
 
-let demo = null, replay = 0;
-/** A corner of a board that plays a capture with check, so you see what an effect does. */
-function playDemo() {
-  clearTimeout(replay);
-  replay = setTimeout(() => {
-    if (!demo) return;
-    demo.setLook(boardLook());
-    demo.clear(); demo.check(null); demo.turn(null);
-    demo.land(4.5, .5, { from: [1.5, 2.5], capture: true }); demo.check([6.5, 1.5]); demo.turn('top');
-  }, 120);
+// ---- effects: a set to start from, then a style and a strength for each
+
+const ROWS = { // what each effect may be tuned by besides its strength, and in which styles
+  trail: [['width', 'Width', 40, 200, ['comet', 'line', 'steps', 'dots']], ['stay', 'What stays', 0, 200, ['comet', 'line', 'steps', 'dots', 'echo']]],
+};
+const AMOUNT = { trail: 'trailAmt', land: 'landAmt', capture: 'captureAmt', check: 'checkAmt', turn: 'turnAmt', squares: 'squaresAmt' };
+function wireEffects() {
+  const { choices, sets, ranges } = state.looks.effects;
+  const knob = (key, name, lo, hi, of = '') => `<label class="knob" data-in="${of}"><span>${name}</span><input type="range" data-slide="fx.${key}" min="${lo}" max="${hi}" step="5"><output></output></label>`;
+  $('#fx-sets').innerHTML = sets.map((s) => `<button data-set="${s.id}">${esc(s.name)}</button>`).join('');
+  $('#fx-rows').innerHTML = choices.map((c) => `<div class="fx-row" data-effect="${c.id}"><p>${esc(c.name)}</p><div class="chips" role="group" aria-label="${esc(c.name)}">${c.of.map(([id, name]) => `<button data-style="${id}">${esc(name)}</button>`).join('')}</div>${
+    AMOUNT[c.id] ? knob(AMOUNT[c.id], 'Strength', ...ranges[AMOUNT[c.id]].map((x) => x * 100)) : ''}${(ROWS[c.id] ?? []).map(([key, name, lo, hi, of]) => knob(key, name, lo, hi, of.join(' '))).join('')}</div>`).join('');
+  for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { changeFx({ ...setFx(b.dataset.set), color: fxNow().color }, 'all'); drawBoards(); };
+  for (const b of document.querySelectorAll('[data-style]')) b.onclick = () => { const effect = b.closest('[data-effect]').dataset.effect; changeFx({ [effect]: b.dataset.style }, effect); drawBoards(); };
 }
+function syncEffects() {
+  const fx = fxNow(), { sets } = state.looks.effects;
+  const same = (a, b) => Object.keys(b).every((k) => k === 'color' || a[k] === b[k]);
+  for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', String(same(fx, sets.find((s) => s.id === b.dataset.set).fx)));
+  for (const row of document.querySelectorAll('[data-effect]')) {
+    const now = fx[row.dataset.effect];
+    for (const b of row.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', String(b.dataset.style === now));
+    for (const k of row.querySelectorAll('.knob')) k.hidden = now === 'off' || (k.dataset.in && !k.dataset.in.split(' ').includes(now));
+  }
+  const t = themeNow(), changed = JSON.stringify(fx) !== JSON.stringify(setFx(t.fx));
+  $('#fx-reset').hidden = !changed;
+  $('#fx-reset').textContent = `Back to ${t.name}’s effects`;
+  $('#fx-plain').setAttribute('aria-pressed', String(!fx.color));
+}
+
+// The preview: a corner of your own board with your own pieces, playing whichever effect you just touched.
+const N = 6, SCENES = {
+  trail: { man: 'wr', from: [.5, 3.5], to: [4.5, 3.5] },
+  land: { man: 'wn', from: [1.5, 3.5], to: [3.5, 2.5] },
+  capture: { man: 'wq', from: [.5, 3.5], to: [3.5, .5], took: 'bn' },
+  check: { man: 'wr', from: [4.5, 3.5], to: [4.5, 2.5], check: true },
+  mate: { man: 'wq', from: [1.5, 3.5], to: [3.5, 1.5], check: true, mate: true },
+  turn: { man: 'wp', from: [2.5, 3.5], to: [2.5, 2.5], turn: true },
+};
+SCENES.squares = SCENES.trail;
+SCENES.all = { ...SCENES.capture, check: true };
+const KING = [4.5, .5];
+let demo = null, soonDemo = 0, played = 'all';
+function playDemo(show = played) {
+  played = SCENES[show] ? show : 'all';
+  clearTimeout(soonDemo);
+  soonDemo = setTimeout(() => {
+    if (!demo) return;
+    const { board, men, marks } = demo, s = SCENES[played], look = boardLook(), img = (man) => pieceImg(man);
+    demo.run?.cancel(); cancelAnimationFrame(demo.raf);
+    const place = (e, man, at) => { e.hidden = !man; if (man) { e.src = img(man); e.style.transform = `translate(${(at[0] - .5) * 100}%, ${(at[1] - .5) * 100}%)`; } };
+    board.setLook(look); board.clear(); board.check(null); board.turn(null);
+    place(men[0], s.took, s.to); place(men[1], 'bk', KING); place(men[2], s.man, s.to);
+    marks.forEach((m, i) => { m.className = `mark ${look.fx.squares}`; m.style.setProperty('--c', look.fx.color || look.light); m.style.setProperty('--much', look.fx.squaresAmt); m.style.transform = `translate(${((i ? s.to : s.from)[0] - .5) * 100}%, ${((i ? s.to : s.from)[1] - .5) * 100}%)`; });
+    const how = { from: s.from, took: s.took ? { src: img(s.took) } : null, src: img(s.man) };
+    const land = () => { men[0].hidden = true; board.hit(); if (s.check) board.check(KING, Boolean(s.mate)); if (s.turn || s.check || played === 'turn') board.turn('top'); };
+    if (!motionOn()) { board.land(...s.to, { ...how, still: true }); land(); return; }
+    demo.run = men[2].animate([{ transform: `translate(${(s.from[0] - .5) * 100}%, ${(s.from[1] - .5) * 100}%)` }, { transform: men[2].style.transform }], { duration: 240 / look.fx.speed, easing: 'cubic-bezier(.215,.61,.355,1)' });
+    demo.run.onfinish = land;
+    board.land(...s.to, { ...how, sliding: true });
+  }, 60);
+}
+/** A piece from the set in use, or from Neo when that's chess.com's choice. */
+const pieceImg = (man) => (state.looks.pieces.find((p) => p.id === state.settings.pieces)?.img ?? state.looks.pieces.find((p) => p.id === 'neo').img).replace(/wn(?=\.png$)/, man);
 function syncDemo() {
-  const on = state.panel === 'themes' && $('[data-fold="effects"]').open;
+  const on = state.panel === 'themes' && state.leaf === 'effects' && state.settings.effects;
   const id = shaderOf(state.settings.board);
-  if (demo && (!on || demo.id !== id || !demo.canvas.isConnected)) { demo.destroy(); demo = null; }
+  if (demo && (!on || demo.board.id !== id || !demo.board.canvas.isConnected)) { cancelAnimationFrame(demo.raf); demo.board.destroy(); demo = null; }
   if (!on || demo) return;
-  demo = RookBoards.mount($('.demo > div'), id, { motion: motionOn(), look: boardLook() });
-  playDemo();
+  const box = $('.demo-in');
+  box.innerHTML = '<i class="mark"></i><i class="mark"></i><img alt=""><img alt=""><img alt="">';
+  const board = RookBoards.mount(box, id, { motion: motionOn(), look: boardLook(), n: N });
+  if (!board) return;
+  demo = { board, marks: [...box.querySelectorAll('.mark')], men: [...box.querySelectorAll('img')], pieces: state.settings.pieces };
+  for (const p of 'wr wn wq wp bn bk'.split(' ')) RookBoards.warm(pieceImg(p));
+  playDemo('all');
 }
 
 function wireStudio() {
+  wireEffects();
   for (const w of document.querySelectorAll('[data-well]')) w.onclick = () => openPicker(w);
   for (const input of document.querySelectorAll('[data-slide]')) input.oninput = () => {
     const [group, key] = input.dataset.slide.split('.'), v = Number(input.value) / 100;
-    if (key) { push({ fx: { ...state.settings.fx, [key]: v } }); playDemo(); } else change({ [group]: v });
+    if (key) changeFx({ [key]: v }, input.closest('[data-effect]')?.dataset.effect); else change({ [group]: v });
     showSlide(input, v);
   };
   const pad = $('.pad');
@@ -231,8 +303,12 @@ function wireStudio() {
       move(at.x + d[0], at.y + d[1]);
     };
   }
-  $('[data-fold="effects"]').addEventListener('toggle', syncDemo);
-  $('#fx-reset').onclick = () => { push({ fx: Object.fromEntries(Object.keys(state.settings.fx).map((k) => [k, 1])) }); syncStudio(); playDemo(); };
+  $('#demo').onclick = () => playDemo(played);
+  $('#fx-plain').onclick = () => { changeFx({ color: null }); drawBoards(); };
+  $('#fx-reset').onclick = () => {
+    if (state.settings.fxShared) push({ fx: setFx(themeNow().fx) }); else { const { fx: _gone, ...rest } = editsNow(); push({ edits: { ...state.settings.edits, [state.settings.theme]: rest } }); }
+    syncStudio(); drawBoards(); playDemo();
+  };
   $('#theme-paste').onclick = async () => {
     const got = await rook.pasteTheme();
     if (!got) { toast('Copy a theme first: it starts with ROOK1'); return; }
@@ -258,15 +334,16 @@ function syncStudio() {
     if (value && !(picker?.well === w && performance.now() - editedAt < 400)) { w.style.setProperty('--c', value); if (picker?.well === w) picker.show(value); }
   }
   $('[data-well="room"]').hidden = t.plain;
+  $('[data-for="squares"]').hidden = shaderOf(state.settings.board) === 'flat' && !state.looks.boards.find((b) => b.id === state.settings.board)?.c; // chess.com's board keeps its own
   for (const input of document.querySelectorAll('[data-slide]')) {
-    const [group, key] = input.dataset.slide.split('.'), v = key ? state.settings.fx[key] : editsNow()[group] ?? t[group];
+    const [group, key] = input.dataset.slide.split('.'), v = key ? fxNow()[key] : editsNow()[group] ?? t[group];
     if (input !== busy || performance.now() - editedAt > 400) input.value = v * 100;
     showSlide(input, v);
   }
   const plain = shaderOf(state.settings.board) === 'flat';
   for (const k of document.querySelectorAll('[data-for="surface"]')) k.hidden = plain;
   $('#fx').hidden = !state.settings.effects;
-  $('[data-fold="effects"] em').textContent = state.settings.effects ? '' : 'Off';
+  syncEffects();
   for (const l of document.querySelectorAll('.lamp')) { const at = lampAt(Number(l.dataset.lamp)); if (at.c) { placeLamp(l, at.x, at.y); l.style.setProperty('--c', at.c); } }
   $('.pad-in').style.background = t.scene;
   $('.pad-in > i').setAttribute('style', `background:${fourByFour(boardLook().c).replaceAll('&quot;', '"')}`);

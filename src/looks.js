@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const themes = require('./themes');
+const effects = require('./effects');
 const parts = require('./parts');
 const icons = require('./icons');
 
@@ -11,9 +12,12 @@ const FONTS = `@font-face { font-family: "Rook Grotesk"; src: ${font('hanken-gro
 const CLOCK_CSS = fs.readFileSync(path.join(__dirname, 'site', 'clock.css'), 'utf8');
 
 const CLOCKS = [
-  { id: 'key', name: 'Key' }, { id: 'line', name: 'Line' }, { id: 'dial', name: 'Dial' },
-  { id: 'glow', name: 'Glow' }, { id: 'site', name: 'Chess.com' },
+  { id: 'key', name: 'Key' }, { id: 'line', name: 'Line' }, { id: 'dial', name: 'Dial' }, { id: 'glow', name: 'Glow' },
+  { id: 'frame', name: 'Frame' }, { id: 'level', name: 'Level' }, { id: 'ticks', name: 'Seconds' }, { id: 'outline', name: 'Outline' },
+  { id: 'duo', name: 'Duo' }, { id: 'tempo', name: 'Tempo' }, { id: 'site', name: 'Chess.com' },
 ];
+
+const TICKS = ['roll', 'fade', 'still']; // how a clock's numbers change
 
 // `c`: light and dark square. The dark ones stay in the middle, so black pieces show as well as white ones.
 // `light`: the last move, in a hue neither square has.
@@ -24,6 +28,11 @@ const LIVING = [
   { id: 'graphite', name: 'Graphite', c: ['#ccd2da', '#707a88'], light: '#3fa9ff' },
   { id: 'facet', name: 'Facet', c: ['#e3eee7', '#43906f'], light: '#22e0a0' },
   { id: 'aurora', name: 'Aurora', c: ['#e2e9f1', '#5a86a8'], light: '#5cf0d0' },
+  { id: 'bloom', name: 'Blossom', c: ['#f4e6ec', '#b8718f'], light: '#ff7fb6' },
+  { id: 'ember', name: 'Ember', c: ['#f0e2dd', '#b9502f'], light: '#ff9a2e' },
+  { id: 'glass', name: 'Glass', c: ['#eaf1f6', '#83a7bf'], light: '#22b8ff' },
+  { id: 'velvet', name: 'Velvet', c: ['#e8e3f0', '#7559a8'], light: '#ffc23d' },
+  { id: 'grid', name: 'Grid', c: ['#d9dbf2', '#6a5fc0'], light: '#ff4fd0' },
 ];
 const BOARDS = [
   { id: 'site', name: 'Chess.com' },
@@ -34,6 +43,7 @@ const BOARDS = [
   { id: 'walnut', name: 'Walnut', c: ['#eedcc6', '#ab7750'], light: '#ff9f45' },
   { id: 'brick', name: 'Brick', c: ['#f1dfd8', '#ba6350'], light: '#ff9a4d' },
   { id: 'plum', name: 'Plum', c: ['#ebe4ef', '#8b6ca3'], light: '#ff86c8' },
+  { id: 'garnet', name: 'Garnet', c: ['#f0e3e3', '#a34a55'], light: '#ff8a5c' },
 ];
 // Themes, boards and clocks that are gone, and what comes closest.
 const MOVED = { theme: { nord: 'midnight', graphite: 'carbon', ember: 'dusk', rose: 'dusk' }, board: { ripple: 'tide', hatch: 'graphite', ascii: 'graphite', glow: 'graphite', coal: 'mono', news: 'mono' }, clock: { hatch: 'dial', ascii: 'dial' } };
@@ -61,26 +71,26 @@ const NOT_RED = ['244, 42, 50', '235, 97, 80'].map((c) => `:not([style*="rgb(${c
 /** The board in use, in the colours chosen for it. */
 function boardOf(s, theme) {
   const b = findBoard(s.board), own = theme.edits.board;
-  return own?.id === b.id ? { ...b, c: own.c, light: own.light, own: true } : b;
+  return own?.id === b.id && b.c ? { ...b, c: own.c, light: own.light, own: true } : b;
 }
-
-// How strong each effect of a living board is, and how fast they pass. 1 is as designed.
-const FX = { surface: 1, move: 1, trail: 1, width: 1, stay: 1, burst: 1, check: 1, edge: 1, speed: 1 };
-const fxOf = (fx) => Object.fromEntries(Object.entries(FX).map(([k, v]) => [k, Number.isFinite(fx?.[k]) ? Math.min(2, Math.max({ speed: .5, width: .2 }[k] ?? 0, fx[k])) : v]));
 
 /** How a board is drawn (site/boards.js): its own surface, plain squares, or only effects over chess.com's picture. */
 const shaderOf = (b) => (LIVING.some((l) => l.id === b.id) ? b.id : b.c ? 'flat' : 'clear');
-const NO_FX = { move: 0, trail: 0, burst: 0, check: 0, edge: 0 };
-const OVER_SITE = { c: ['#eeeeee', '#888888'], light: '#ffffff' }; // the squares aren't drawn; white suits any board there
+const NO_FX = { move: 0, trail: 'off', land: 'off', capture: 'off', check: 'off', mate: 'off', turn: 'off' };
+const OVER_SITE = { c: ['#eeeeee', '#888888'], light: null }; // the squares aren't drawn, and the page says what colour it marks moves in
+// The last move's squares, and any you click. Red ones (premoves, squares you mark) are left alone.
+const MARKED = `:is(wc-chess-board, chess-board) .highlight[style*="opacity: 0.5"]${NOT_RED}`;
 
 function boardCss(b) {
   if (!b?.c) return '';
   const [light, dark] = b.c; // a living board's own squares show until its first frame, and stay if the PC can't draw it
   return `${ON_BOARD} { background: ${checks(b.c)} !important; }
-.coordinate-light { fill: ${dark} !important; } .coordinate-dark { fill: ${light} !important; }
-.rk-board { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
-:is(wc-chess-board, chess-board) .highlight[style*="opacity: 0.5"]${NOT_RED} { background-color: ${b.light} !important; }\n`;
+.coordinate-light { fill: ${dark} !important; } .coordinate-dark { fill: ${light} !important; }\n`;
 }
+
+// Rook's own layers on a board: under the pieces, above them, and the echoes a piece leaves.
+const LAYERS = `.rk-board, .rk-over { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; } .rk-over { z-index: 1; }
+.rk-echo { position: absolute; left: 0; top: 0; aspect-ratio: 1; background: 0 0 / 100% 100% no-repeat; pointer-events: none; opacity: 0; }\n`;
 
 function pieceCss(id) {
   if (id === 'site' || !PIECES.some((p) => p.id === id)) return '';
@@ -168,11 +178,13 @@ const CLOCK_HOSTS = `${HOST} { position: relative !important; background: none !
 ${HOST} > :not(.rk-clock) { opacity: 0 !important; }
 .rk-watch { position: absolute; right: 0; top: 0; width: 140px; height: 40px; }\n`;
 
-/** What a chess.com page needs from Rook: { css, tint, own, clock, motion, liveMotion, living, board }. */
+/** What a chess.com page needs from Rook: { css, tint, own, clock, motion, fxLive, living, board }. */
 function forSite(s) {
   const theme = themes.current(s);
   const t = themes.tokens(theme);
   const board = boardOf(s, theme);
+  const fx = effects.current(s, theme);
+  const color = fx.color || board.light;
   const shader = shaderOf(board);
   const drawn = s.effects || LIVING.some((b) => b.id === board.id);
   // On its own theme a board casts that theme's colour; any other board casts the colour of its dark squares.
@@ -180,7 +192,7 @@ function forSite(s) {
   const cast = (theme.cast && board.id === themes.THEMES.find((x) => x.cast === theme.cast)?.board && !theme.edits.board) || !dark ? theme.cast : [.62, Math.min(.14, dark[1] * 1.4), dark[2]];
   const size = sizeOf(s.boardSize);
   // Colours (and the board's size) are apart from the rest, so that picking one replaces a few lines and not the fonts and pictures.
-  const tint = [themes.siteCss(theme, cast), `:root { --rk-face: ${t.face}; --rk-ink: #f3f4f6; --rk-lit: ${t.lit}; --rk-lit-ink: ${t.litInk}; }\n`, boardCss(board), s.fitBoard ? fit(size) : '', parts.siteCss(s)].join('');
+  const tint = [themes.siteCss(theme, cast), `:root { --rk-face: ${t.face}; --rk-ink: #f3f4f6; --rk-lit: ${t.lit}; --rk-lit-ink: ${t.litInk}; }\n`, boardCss(board), s.effects || board.c ? effects.squaresCss(s.effects ? fx : { squares: 'fill', squaresAmt: 1 }, MARKED, s.effects ? color : board.light) : '', s.fitBoard ? fit(size) : '', parts.siteCss(s)].join('');
   const clock = CLOCKS.some((c) => c.id === s.clock) ? s.clock : CLOCKS[0].id;
   const css = [
     FONTS,
@@ -190,18 +202,19 @@ function forSite(s) {
     s.words ? GAME_BUTTONS : '',
     icons.siteCss(s.icons),
     pieceCss(s.pieces),
+    LAYERS,
     clock === 'site' ? '' : `${CLOCK_CSS}\n${CLOCK_HOSTS}`,
     s.motion ? MOTION : '',
     s.blockAds ? NO_ADS : '',
   ].join('');
-  return { css, tint, own: s.customCss || '', size: s.fitBoard ? size : null, room: ROOM, clock, motion: s.motion, liveMotion: s.liveMotion, living: drawn ? shader : null, board: drawn ? { ...(shader === 'clear' ? OVER_SITE : {}), ...board, fx: { ...fxOf(s.fx), ...(s.effects ? {} : NO_FX) } } : null };
+  return { css, tint, own: s.customCss || '', size: s.fitBoard ? size : null, room: ROOM, clock, clockTick: s.clockTick, clockLow: s.clockLow, motion: s.motion, fxLive: s.fxLive, living: drawn ? shader : null, board: drawn ? { ...(shader === 'clear' ? OVER_SITE : {}), ...board, fx: { ...fx, ...(s.effects ? {} : NO_FX) } } : null };
 }
 
-const summary = () => ({ parts: parts.summary(), clocks: CLOCKS, living: LIVING, boards: BOARDS, icons: icons.summary(), pieces: PIECES.map((p) => ({ ...p, img: p.id === 'site' ? null : pieceUrl(p.id, 'wn') })) });
+const summary = () => ({ effects: effects.summary(), parts: parts.summary(), clocks: CLOCKS, living: LIVING, boards: BOARDS, icons: icons.summary(), pieces: PIECES.map((p) => ({ ...p, img: p.id === 'site' ? null : pieceUrl(p.id, 'wn') })) });
 
 const knows = (kind, id) => (kind === 'clock' ? CLOCKS.some((c) => c.id === id) : Boolean(findBoard(id)));
 /** Themes, changes and effects as they may be stored. */
-const tidy = ({ mine, edits, fx }) => ({ ...themes.tidy({ mine, edits }, knows), fx: fxOf(fx) });
+const tidy = ({ mine, edits, fx }) => ({ ...themes.tidy({ mine, edits }, knows), fx: effects.clean(fx) ?? null });
 /** The theme in use as a text to share, and a theme from such a text (or null). */
 const share = (s) => themes.encode(themes.current(s), s.mine.find((m) => m.id === s.theme)?.base ?? s.theme);
 const unshare = (text) => themes.decode(String(text), knows);
@@ -210,7 +223,10 @@ const unshare = (text) => themes.decode(String(text), knows);
 function repair(s) {
   const out = {};
   for (const [key, moved] of Object.entries(MOVED)) if (moved[s[key]]) out[key] = moved[s[key]];
-  Object.assign(out, tidy({ mine: s.mine, edits: s.edits, fx: s.fx }));
+  const older = effects.moved(s.fx);
+  if (older) out.fxShared = older.fxShared;
+  Object.assign(out, tidy({ mine: s.mine, edits: s.edits, fx: older ? older.fx : s.fx }));
+  if (!TICKS.includes(s.clockTick)) out.clockTick = TICKS[0];
   if (![...themes.THEMES, ...out.mine].some((t) => t.id === (out.theme ?? s.theme))) out.theme = themes.THEMES[0].id;
   if (!CLOCKS.some((c) => c.id === (out.clock ?? s.clock))) out.clock = CLOCKS[0].id;
   out.hide = parts.tidyHide(s.hide);
@@ -219,4 +235,4 @@ function repair(s) {
   return out;
 }
 
-module.exports = { sizeOf, repair, tidy, share, unshare, forSite, summary, KEYS: ['theme', 'edits', 'mine', 'fx', 'clock', 'board', 'pieces', 'icons', 'effects', 'motion', 'liveMotion', 'restyle', 'fitBoard', 'boardSize', 'words', 'inSight', 'hide', 'hidden', 'blockAds', 'customCss'] };
+module.exports = { sizeOf, repair, tidy, share, unshare, forSite, summary, KEYS: ['theme', 'edits', 'mine', 'fx', 'clock', 'board', 'pieces', 'icons', 'fxShared', 'fxLive', 'clockTick', 'clockLow', 'effects', 'motion', 'restyle', 'fitBoard', 'boardSize', 'words', 'inSight', 'hide', 'hidden', 'blockAds', 'customCss'] };

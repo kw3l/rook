@@ -2,43 +2,79 @@
    digits: one size, one place. They start at the left, so the tenths appear beside them and move nothing.
    Running: bright. Waiting: dim. Short of time: red on either clock. Nearly out: a solid red block. */
 .rk-clock { position: absolute; inset: 0; container-type: size; display: block; overflow: hidden; border-radius: 4px; user-select: none; pointer-events: none; direction: ltr;
-  color: color-mix(in srgb, var(--rk-ink) 62%, transparent) !important; background: var(--rk-face); box-shadow: inset 0 0 0 1px #ffffff12; }
-.rk-clock[data-run] { color: var(--rk-ink) !important; box-shadow: inset 0 0 0 1px #ffffff38; }
+  color: color-mix(in srgb, var(--rk-ink) 58%, transparent) !important; background: var(--rk-face); box-shadow: inset 0 0 0 1px #ffffff12; }
+.rk-clock[data-run] { color: var(--rk-ink) !important; box-shadow: inset 0 0 0 1px #ffffff3d; }
 .rk-clock, .rk-clock * { transition: none !important; }
-.rk-clock :is(span, b, i) { color: inherit !important; font-style: normal; } /* chess.com colours every span in the running clock */
+.rk-clock :is(span, b, i, s) { color: inherit !important; font-style: normal; text-decoration: none; } /* chess.com colours every span in the running clock */
 .rk-clock b { font-weight: inherit; }
 .rk-face { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 26cqh; white-space: nowrap;
   font: 600 78cqh/1 "Rook Grotesk", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+.rk-face > b { position: relative; display: block; } .rk-face > b > s { display: block; }
+.rk-d::before { content: attr(data-was); position: absolute; inset: 0; opacity: 0; } /* the digit that's leaving */
 
 /* key: the clock that runs is the lit key */
-.rk-clock[data-style="key"][data-run] { background: var(--rk-lit); color: var(--rk-lit-ink) !important; box-shadow: none; }
+.rk-clock[data-style="key"][data-run] { background: linear-gradient(#fff3, #fff0 60%), var(--rk-lit); color: var(--rk-lit-ink) !important; box-shadow: inset 0 1px 0 #ffffff80, inset 0 -2px 0 #00000024; }
 
 /* line */
-.rk-line { position: absolute; left: 0; right: 0; bottom: 0; height: max(2px, 7cqh); overflow: hidden; transform-origin: left; }
-.rk-line > i { position: absolute; inset: 0; background: currentColor; opacity: .4; }
-.rk-clock[data-run] .rk-line > i { opacity: 1; }
-.rk-clock[data-motion][data-passed="in"] .rk-line { animation: rk-draw .24s cubic-bezier(.2,.8,.2,1); }
-@keyframes rk-draw { from { transform: scaleX(0); } }
+.rk-line { position: absolute; left: 0; right: 0; bottom: 0; height: max(2px, 7cqh); overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
+.rk-line > i { position: absolute; inset: 0; background: currentColor; opacity: .45; }
+.rk-clock[data-run] .rk-line > i { opacity: 1; background: var(--rk-lit); }
+
+/* level */
+.rk-level { position: absolute; inset: 0; overflow: hidden; }
+.rk-level > i { position: absolute; inset: 0; background: color-mix(in srgb, currentColor 9%, transparent); box-shadow: inset -2px 0 0 color-mix(in srgb, currentColor 24%, transparent); }
+.rk-clock[data-run] .rk-level > i { background: linear-gradient(90deg, color-mix(in srgb, var(--rk-lit) 16%, transparent), color-mix(in srgb, var(--rk-lit) 46%, transparent)); box-shadow: inset -2px 0 0 var(--rk-lit); }
 
 /* dial */
-.rk-dial { position: absolute; right: 26cqh; top: 50%; width: 40cqh; height: 40cqh; translate: 0 -50%; border-radius: 50%; opacity: .75;
-  background: conic-gradient(currentColor var(--left, 360deg), color-mix(in srgb, currentColor 22%, transparent) 0); }
-.rk-clock[data-run] .rk-dial { opacity: 1; }
+.rk-dial { position: absolute; right: 22cqh; top: 50%; width: 52cqh; height: 52cqh; translate: 0 -50%; rotate: -90deg; fill: none; stroke: currentColor; stroke-width: 4; overflow: visible; }
+.rk-dial > :first-child { opacity: .2; } .rk-dial > :last-child { stroke-dasharray: 100; }
+.rk-clock[data-run] .rk-dial > :last-child { stroke: var(--rk-lit); }
 
-/* glow: only the digits and their light, which comes up once and then holds still */
+/* frame */
+.rk-frame { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+.rk-frame > rect { x: 1px; y: 1px; width: calc(100% - 2px); height: calc(100% - 2px); rx: 3.5px; stroke: currentColor; stroke-width: 2; }
+.rk-frame > :first-child { opacity: .16; } .rk-frame > :last-child { stroke-dasharray: 100; opacity: .5; }
+.rk-clock[data-run] .rk-frame > :last-child { stroke: var(--rk-lit); opacity: 1; }
+.rk-clock[data-style="frame"][data-style] { box-shadow: none; }
+
+/* ticks */
+.rk-ticks { position: absolute; left: 26cqh; right: 26cqh; bottom: 9cqh; height: 11cqh; overflow: hidden; background: color-mix(in srgb, currentColor 22%, transparent);
+  mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 30 - 2px), #0000 0 calc(100% / 30)); }
+.rk-ticks > i { position: absolute; inset: 0; background: currentColor; }
+.rk-clock[data-run] .rk-ticks > i { background: var(--rk-lit); }
+.rk-clock[data-style="ticks"] .rk-face { bottom: 17cqh; font-size: 66cqh; }
+
+/* glow: only the digits and their light */
 .rk-clock[data-style="glow"] { background: none; box-shadow: none; overflow: visible; }
 .rk-clock[data-style="glow"] .rk-face { padding-left: 94cqh; } /* no box to sit in, so they end at the board's edge */
 .rk-clock[data-style="glow"][data-hours] .rk-face { padding-left: 34cqh; }
-.rk-clock[data-style="glow"][data-run] .rk-face { text-shadow: 0 0 40cqh color-mix(in srgb, currentColor 60%, transparent); }
-.rk-clock[data-style="glow"][data-motion][data-passed="in"] .rk-face { animation: rk-glow .4s ease-out; }
-@keyframes rk-glow { from { text-shadow: 0 0 0 transparent; } }
+.rk-clock[data-style="glow"][data-run] { color: color-mix(in srgb, var(--rk-lit) 35%, #fff) !important; }
+.rk-clock[data-style="glow"][data-run] .rk-face { text-shadow: 0 0 9cqh color-mix(in srgb, var(--rk-lit) 70%, transparent), 0 0 44cqh color-mix(in srgb, var(--rk-lit) 75%, transparent); }
+.rk-clock[data-style="glow"][data-motion][data-passed="in"] .rk-face { animation: rk-glow .45s ease-out; }
+@keyframes rk-glow { from { text-shadow: 0 0 0 transparent, 0 0 0 transparent; } }
+
+/* outline: hollow while it waits, solid while it runs */
+.rk-clock[data-style="outline"] :is(.rk-face, .rk-face *) { -webkit-text-stroke: max(1px, 3cqh) currentColor; -webkit-text-fill-color: transparent; paint-order: stroke; }
+.rk-clock[data-style="outline"] .rk-face { font-weight: 700; letter-spacing: 0; }
+.rk-clock[data-style="outline"] { background: none; box-shadow: none; color: color-mix(in srgb, var(--rk-ink) 66%, transparent) !important; }
+.rk-clock[data-style="outline"][data-run] { color: var(--rk-lit) !important; }
+.rk-clock[data-style="outline"][data-run] :is(.rk-face, .rk-face *) { -webkit-text-stroke-color: transparent; -webkit-text-fill-color: currentColor; }
+
+/* duo: minutes strong, seconds light */
+.rk-clock[data-style="duo"] .rk-face { font-weight: 760; }
+.rk-clock[data-style="duo"] b[data-small] { font-weight: 330; } .rk-clock[data-style="duo"][data-run] b:not([data-small]) { color: var(--rk-lit) !important; }
+
+/* tempo */
+.rk-used { position: absolute; right: 24cqh; top: 0; bottom: 0; display: flex; align-items: center; font: 560 36cqh/1 "Rook Grotesk", sans-serif; font-variant-numeric: tabular-nums; opacity: .6; }
+.rk-clock[data-run] .rk-used { color: var(--rk-lit) !important; opacity: 1; }
+.rk-clock:is([data-hours], [data-tenths]) .rk-used { display: none; }
 
 /* short of time, the same on every face */
-.rk-clock[data-low] { color: #ff7d78cc !important; }
-.rk-clock[data-low][data-run] { color: #ff8b86 !important; }
+.rk-clock[data-low] { --rk-lit: #ff8b86; color: #ff7d78cc !important; }
+.rk-clock[data-low][data-run][data-style] { color: #ff8b86 !important; }
 .rk-clock[data-style="key"][data-low][data-run] { background: #f3f4f6; color: #c4232b !important; }
 .rk-clock[data-low="2"] { color: #ff7d78 !important; box-shadow: inset 0 0 0 1px #ff5c5c8c; }
-.rk-clock[data-low="2"][data-run][data-style] { background: #d92d36; color: #fff !important; box-shadow: none; }
+.rk-clock[data-low="2"][data-run][data-style] { --rk-lit: #fff; background: #d92d36; color: #fff !important; box-shadow: none; }
 .rk-clock[data-low="2"][data-run][data-style] .rk-face { text-shadow: none; }
 
-.rk-clock[data-unknown] :is(.rk-line, .rk-dial), .rk-clock[data-hours] .rk-dial { display: none; }
+.rk-clock[data-unknown] :is(.rk-line, .rk-level, .rk-dial, .rk-frame > :last-child), .rk-clock[data-hours] .rk-dial { display: none; }
