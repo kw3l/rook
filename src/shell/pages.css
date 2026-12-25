@@ -38,11 +38,11 @@
 @media (max-width: 1000px) { .cols { grid-template-columns: 1fr; } .figures { grid-template-columns: repeat(3, 1fr); } }
 
 /* ---------- review ---------- */
-#page.review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 28px; padding: 20px 24px; overflow: hidden; container-type: size; }
+#page.review { display: grid; grid-template-columns: auto clamp(300px, 36%, 420px); justify-content: center; gap: 28px; padding: 20px 24px; overflow: hidden; container-type: size; }
 #page.review > :is(.loading, .working) { grid-column: 1 / -1; place-self: center; }
 .working { width: 340px; } .working p { margin: 0 0 12px; color: var(--soft); } .working p.aside { margin: 12px 0 0; }
 .working .meter > i { transition: width .2s linear; }
-.rv-board { --s: min(100cqh - 40px, 100cqw - 500px); display: flex; gap: 8px; align-self: center; justify-self: center; height: var(--s); }
+.rv-board { --s: min(100cqh, 100cqw - 68px - clamp(300px, 36cqw, 420px)); display: flex; gap: 8px; align-self: center; justify-self: center; height: var(--s); }
 .bd { position: relative; width: var(--s); height: var(--s); border-radius: 3px; overflow: hidden; user-select: none; }
 .rk-board { position: absolute; inset: 0; width: 100%; height: 100%; }
 .men { position: absolute; inset: 0; } .men img { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; }
@@ -56,7 +56,7 @@
 .evalbar.flip b { bottom: auto; top: 4px; } .evalbar.flip.behind b { top: auto; bottom: 4px; }
 .rv-side { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .rv-side .page-head { flex-wrap: nowrap; } .rv-side .page-head h1 { font-size: 19px; line-height: 26px; }
-.rv-side > .aside { margin: 2px 0 14px; }
+.rv-side > .aside { margin: 2px 0 14px; text-wrap: balance; }
 .versus { width: 100%; border-collapse: collapse; font-size: 13px; } .versus td { width: 34%; font-weight: 560; } .versus td:last-child { text-align: right; } .versus th { font-weight: 450; color: var(--sub); }
 .versus tbody td, .versus tbody th { height: 25px; } .versus thead td { color: var(--sub); font-weight: 450; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .versus .big td { height: 42px; font-size: 32px; letter-spacing: -.045em; }
@@ -72,4 +72,5 @@
 .moves button { height: 27px; padding: 0 8px; border-radius: 3px; text-align: left; font-size: 14px; font-weight: 500; color: var(--soft); } .moves button:hover { background: #ffffff0c; color: var(--ink); } .moves [aria-current] { background: #ffffff1c; color: var(--ink); }
 .moves em { margin-left: 4px; font-style: normal; font-weight: 640; }
 .rv-keys { flex: none; display: flex; align-items: center; gap: 4px; padding-top: 12px; } .rv-keys .op svg { stroke: none; fill: currentColor; } .rv-keys [data-do="turning"] { margin-left: auto; } #page [data-do="close"] svg, #ins-close svg { stroke: none; fill: currentColor; }
-@container (max-width: 860px) { .rv-board { --s: min(100cqh - 40px, 100cqw - 440px); } }
+@container (max-width: 1080px) { .rv-keys { flex-wrap: wrap; } .rv-keys .key { flex: 1 0 auto; } .say { min-height: 48px; } }
+@container (max-height: 640px) { .chance { height: 56px; margin-top: 8px; } .moves { min-height: 44px; } }

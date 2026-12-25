@@ -89,7 +89,7 @@ const MOTION = `@media (prefers-reduced-motion: no-preference) {
 
 // chess.com shows some of its game buttons (Resign, Undo, Hint...) as a bare icon and keeps the word for screen
 // readers. This writes that word on the button, in whatever language the page is in. Move arrows stay arrows.
-const BARE = '.board-layout-sidebar [class*="cc-button-component"][aria-label]:not(:has(> span:not([class*="cc-button-icon"]))):not(.game-buttons-container-component > *):not(:has(svg[data-glyph^="arrow-chevron"]))';
+const BARE = '.board-layout-sidebar [class*="cc-button-component"][aria-label]:not(:has(> span:not([class*="cc-button-icon"]))):not(.game-buttons-container-component > *, .bottom-nav-buttons > *):not(:has(svg[data-glyph^="arrow-chevron"]))';
 const SMALL = '.game-controls-controller-component [class*="cc-icon-button-component"][aria-label]';
 const GAME_BUTTONS = `
 .game-controls-controller-component { container-type: inline-size; }
@@ -116,7 +116,9 @@ body, button, input, select, textarea, h1, h2, h3, h4, h5, [class*="cc-text"], [
 h1, h2, h3, [class*="cc-heading"], [class*="cc-sidebar-header-title"] { font-weight: 640 !important; letter-spacing: -.02em !important; text-shadow: none !important; }
 
 /* flat, square buttons: one lit, the rest quiet */
-[class*="cc-button-component"] { border-radius: 4px !important; text-shadow: none !important; letter-spacing: -.01em; }
+[class*="cc-button-component"], [class*="cc-feature-button-component"], .cc-dropdown-button-component { border-radius: 4px !important; }
+[class*="cc-button-component"] { text-shadow: none !important; letter-spacing: -.01em; }
+[class*="cc-button-component"], [class*="cc-button-component"] > span { font-weight: 620 !important; }
 [class*="cc-button-primary"] { background: ${t.lit} !important; box-shadow: none !important; }
 [class*="cc-button-primary"]:hover { background: color-mix(in srgb, ${t.lit} 88%, #fff) !important; }
 [class*="cc-button-primary"], [class*="cc-button-primary"] :is(span, svg, div) { color: ${t.litInk} !important; fill: ${t.litInk}; text-shadow: none !important; }
@@ -144,7 +146,7 @@ ${GAME_BUTTONS}`;
 }
 
 // The space ads leave behind once their hosts are blocked.
-const NO_ADS = `.board-layout-ad, .leaderboard-ad-component, [class*="game-over-ad"] { display: none !important; }
+const NO_ADS = `.board-layout-ad, .leaderboard-ad-component, :is([id^="leaderboard-"], [id^="medium-rectangle-"])[id$="-ad"], .medium-rectangle-ad-component, [class*="game-over-ad"] { display: none !important; }
 body { --adWidth: 0rem !important; }\n`;
 
 // chess.com remembers a board size in pixels, from whatever window it was last set in. This lets the

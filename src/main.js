@@ -1,5 +1,5 @@
 const {
-  app, BrowserWindow, WebContentsView, ipcMain, Tray, Menu, nativeImage,
+  app, BrowserWindow, View, WebContentsView, ipcMain, Tray, Menu, nativeImage,
   shell, session, Notification, clipboard, dialog, screen,
 } = require('electron');
 const path = require('node:path');
@@ -27,6 +27,7 @@ const GUTTER = 6;
 const PANEL = 348;
 const RADIUS = 6;
 const DESKTOP = 980; // chess.com turns into its phone layout below this many pixels
+const COLUMN = 334; // a little under what its side column takes beside the board
 const MAX_VIEWS = 5; // pages kept alive at once (least recently used are dropped)
 const START_POSITION = 'rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR';
 
@@ -53,6 +54,7 @@ const isGame = (u) => isChess(u) && /^\/([a-z]{2}\/)?(game\/|daily\/|play\/onlin
 const openOutside = (u) => { if (/^https?:\/\//i.test(u)) shell.openExternal(u); };
 
 let win = null;
+let frame = null; // holds chess.com's pages and cuts off what the side panel covers
 let tray = null;
 let panelOpen = false;
 let page = false; // one of Rook's own pages (stats, a review) is up instead of chess.com
@@ -111,7 +113,10 @@ function createWindow() {
     },
   });
   if (store.get('maximized')) win.maximize();
+  frame = new View();
+  win.contentView.addChildView(frame);
 
+  win.webContents.on('dom-ready', () => win.webContents.setZoomFactor(scale));
   win.loadFile(path.join(__dirname, 'shell', 'index.html'));
   win.once('ready-to-show', () => win.show());
   // `--panel=stats|themes|settings` opens a side panel on launch.
@@ -139,29 +144,58 @@ function createWindow() {
   win.webContents.on('before-input-event', onKey);
 }
 
-function viewBounds() {
+// ---- one size for everything
+// chess.com lets only the board grow with the window; its text, clocks and menus stay as they are in a small one.
+// So on a big window Rook enlarges the whole page and its own interface together, by the same amount.
+
+const STEP = 8; // sizes go by eighths, so 8px-based layouts stay on whole pixels
+/** 1 at 1400x900 and below; grows slower than the window, so there is also more to see. */
+function windowScale(width, height) {
+  const room = Math.min(width / 1400, height / 900);
+  return Math.max(1, Math.min(2, Math.round(room ** 0.6 * STEP) / STEP));
+}
+let scale = 1; // Rook's own interface
+let zoomNow = 0; // chess.com's pages
+const barHeight = () => Math.round(TITLEBAR * scale);
+
+/** Where chess.com goes. The side panel sits beside the page; where that would leave too little for chess.com's
+    desktop layout, the page keeps its size and the panel covers its right side (chess.com's own side column). */
+function stage() {
   const { width, height } = win.getContentBounds();
+  const [gutter, bar, panel] = [GUTTER, TITLEBAR, panelOpen ? PANEL + GUTTER : 0].map((n) => Math.round(n * scale));
   // 1px inside the stage module, so its ring stays visible around chess.com.
+  const whole = Math.max(0, width - gutter * 2 - 2);
+  const beside = Math.max(0, whole - panel);
+  const want = wantedScale();
+  const covered = Math.min(whole, beside + COLUMN * want, beside / (1 - COLUMN / DESKTOP)); // the board ends where the panel starts
   return {
-    x: GUTTER + 1,
-    y: TITLEBAR + 1,
-    width: Math.max(0, width - GUTTER * 2 - (panelOpen ? PANEL + GUTTER : 0) - 2),
-    height: Math.max(0, height - TITLEBAR - GUTTER - 2),
+    frame: { x: gutter + 1, y: bar + 1, width: beside, height: Math.max(0, height - bar - gutter - 2) },
+    page: Math.floor(beside >= DESKTOP * Math.min(want, whole / DESKTOP) ? beside : covered),
   };
 }
+const viewBounds = () => { const { frame: f, page: w } = stage(); return { x: 0, y: 0, width: w, height: f.height }; };
+/** The window's own scale times your zoom. */
+const wantedScale = () => { const { width, height } = win.getContentBounds(); return windowScale(width, height) * store.get('zoom'); };
 
 function layout() {
   if (!win) return;
+  applyScale();
+  frame.setBounds(stage().frame);
   const b = viewBounds();
   for (const { view } of views.values()) view.setBounds(b);
-  applyZoom();
 }
 
-/** Your zoom, brought down when the window is too narrow for chess.com's desktop layout. */
-let zoomNow = 0;
-function applyZoom(force = false) {
-  const z = Math.round(store.get('zoom') * Math.max(0.5, Math.min(1, viewBounds().width / DESKTOP)) * 100) / 100;
-  if (z === zoomNow && !force) return;
+/** Set both sizes, brought down where the window is too narrow for them. */
+function applyScale() {
+  const want = wantedScale();
+  const own = Math.round(Math.max(0.75, Math.min(want, Math.max(1, win.getContentBounds().width / 1100))) * 1000) / 1000;
+  if (own !== scale) {
+    scale = own;
+    win.webContents.setZoomFactor(scale);
+    win.setTitleBarOverlay({ height: barHeight() });
+  }
+  const z = Math.round(Math.max(0.5, Math.min(want, viewBounds().width / DESKTOP)) * 1000) / 1000;
+  if (z === zoomNow) return;
   zoomNow = z;
   for (const { view } of views.values()) view.webContents.setZoomFactor(z);
 }
@@ -204,7 +238,7 @@ function createEntry(url, game = null, extra = {}) {
   view.setBounds(viewBounds());
   view.setBorderRadius(RADIUS - 1);
   view.setVisible(false);
-  win.contentView.addChildView(view);
+  frame.addChildView(view);
   const entry = { id: `v${++seq}`, view, game, missing: 0, lastUsed: Date.now(), ...extra };
   views.set(entry.id, entry);
   wireView(entry);
@@ -215,7 +249,7 @@ function createEntry(url, game = null, extra = {}) {
 function destroyEntry(entry) {
   if (!views.delete(entry.id)) return;
   if (browseId === entry.id) browseId = null;
-  win.contentView.removeChildView(entry.view);
+  frame.removeChildView(entry.view);
   entry.view.webContents.close();
 }
 
@@ -606,7 +640,7 @@ function applyLook() {
   const t = themes.chrome(theme);
   win.setBackgroundMaterial(t.mica ? 'mica' : 'none');
   win.setBackgroundColor(t.mica ? '#00000000' : t.overlay);
-  win.setTitleBarOverlay({ color: t.overlay, symbolColor: t.symbol, height: TITLEBAR });
+  win.setTitleBarOverlay({ color: t.overlay, symbolColor: t.symbol, height: barHeight() });
   send('theme', t);
   send('icons', icons.forShell(store.get('icons')));
   siteLook = looks.forSite(store.all());
@@ -621,7 +655,7 @@ function applyLook() {
 function setZoom(z) {
   const zoom = Math.round(Math.min(2, Math.max(0.5, z)) * 10) / 10;
   store.set({ zoom });
-  applyZoom();
+  layout();
   send('settings', store.all());
 }
 

@@ -98,6 +98,12 @@ Rook opens the new-game page, and the sidebar page you point at, before you ask 
 pages you visited open. On the PC it was built on, the new-game page shows in about 10 ms instead of 1.3 seconds,
 and going back takes under 10 ms.
 
+### Sized to your window
+
+chess.com lets only the board grow with the window. Rook enlarges the text, clocks, menus and its own panels along with
+it, so a big screen keeps the proportions of a small one. In a small window, a panel slides over chess.com's side column
+and leaves the board whole. Ctrl+= and Ctrl+− make everything bigger or smaller.
+
 ### Look
 
 ![The Look panel](docs/look.png)
