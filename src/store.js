@@ -13,6 +13,7 @@ const DEFAULTS = {
   mine: [], // themes of your own
   fx: { move: 1, trail: 1, burst: 1, check: 1, edge: 1, speed: 1 }, // living boards
   fitBoard: true,
+  boardSize: 1, // the share of the room it has, set by dragging its corner
   motion: true,
   liveMotion: false, // boards hold still in live games against people
   restyle: true,

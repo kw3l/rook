@@ -874,6 +874,11 @@ function wireIpc() {
   const entryOf = (wc) => [...views.values()].find((e) => e.view.webContents === wc);
   ipcMain.on('site:init', (e) => { siteLook ??= looks.forSite(store.all()); e.returnValue = { ...siteLook, visible: entryOf(e.sender)?.shown !== false }; });
   ipcMain.on('site:game', (e, r) => { const entry = e.senderFrame === e.sender.mainFrame && entryOf(e.sender); const clean = cleanReport(r); if (entry && clean !== undefined) onGameReport(entry, clean); });
+  ipcMain.on('site:size', (e, size) => { // the board's corner was dragged
+    if (!entryOf(e.sender) || typeof size !== 'number') return;
+    store.set({ boardSize: looks.sizeOf(size) });
+    applyLook();
+  });
   ipcMain.on('site:heading', (e, url) => { const entry = entryOf(e.sender); if (entry && entry.id === active && typeof url === 'string') prepare('link', url); });
   ipcMain.on('site:after', (e, key) => { // N or R after a game
     const entry = entryOf(e.sender);

@@ -3,7 +3,8 @@
 //  2. Puts the chosen clock on chess.com's clocks, and a stopwatch on games that have none.
 //  3. Lays a living board under the pieces. Pieces and dragging are never touched. In a live game against a
 //     person it holds still, and shows only what chess.com shows itself.
-//  4. Reports the game on this page (if any) so Rook can show it in the top bar.
+//  4. Lets you drag the board's corner to size it.
+//  5. Reports the game on this page (if any) so Rook can show it in the top bar.
 const { ipcRenderer, webFrame } = require('electron');
 
 if (/(^|\.)chess\.com$/.test(location.hostname)) start();
@@ -35,6 +36,7 @@ function start() {
       insert(part);
       if (old) webFrame.removeInsertedCSS(old);
     }
+    if (look.size && document.body?.style.getPropertyPriority('--modifiedBoardWidth')) document.body.style.removeProperty('--modifiedBoardWidth'); // the sheet has it now
     if (was.clock !== look.clock) for (const [host, c] of clocks) unmount(host, c);
     if (look.board) living?.board.setLook(look.board);
     living?.board.setMotion(boardMotion());
@@ -267,6 +269,53 @@ function start() {
   }).observe(document, { subtree: true, childList: true });
 
   setInterval(() => { timeControl(); stopwatches(); for (const c of clocks.values()) if (!c.watch) c.draw(); living?.attention(); }, 250);
+
+  // ---------------------------------------------------------------- the board's size
+
+  // chess.com's own handle, at the bottom right of the board. chess.com would keep the size in pixels; Rook
+  // keeps it as a share of the room there is, for every tab and any window. Double-click for full size.
+  const HANDLE = '.board-layout-icon.resize, .board-layout-main-resize-icon';
+  const grip = (e) => (look.size && e.button === 0 ? e.target.closest?.(HANDLE) : null);
+  const setSize = (size) => document.body.style.setProperty('--modifiedBoardWidth', size < 1 ? `calc(${size} * ${look.room})` : '9999px', 'important');
+  const measure = (width) => {
+    const probe = document.createElement('i');
+    probe.style.cssText = `position: absolute; visibility: hidden; width: ${width};`;
+    document.body.append(probe);
+    const w = probe.getBoundingClientRect().width;
+    probe.remove();
+    return w;
+  };
+  addEventListener('pointerover', (e) => { const h = look.size && e.target.closest?.(HANDLE); if (h) h.title = 'Drag to size the board, double-click for full size'; }, { passive: true, capture: true });
+  for (const type of ['mousedown', 'touchstart', 'click']) addEventListener(type, (e) => { if (look.size && e.target.closest?.(HANDLE)) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false });
+  addEventListener('dblclick', (e) => { if (grip(e)) { e.stopImmediatePropagation(); setSize(1); ipcRenderer.send('site:size', 1); } }, true);
+  addEventListener('pointerdown', (e) => {
+    const handle = grip(e);
+    if (!handle || !mainBoard()) return;
+    e.stopImmediatePropagation();
+    const room = measure(`calc(${look.room})`);
+    const least = Math.max(measure('var(--boardMinWidth)'), room * .2);
+    if (!(room > least)) return; // the window is as small as the board can go
+    const from = Math.max(look.size * room, least);
+    let size = look.size;
+    let moved = false;
+    const move = (m) => {
+      const by = (m.clientX - e.clientX + m.clientY - e.clientY) / 2;
+      if (!moved && Math.abs(by) < 2) return;
+      moved = true;
+      const w = Math.min(room, Math.max(least, from + by));
+      size = w > room - 6 ? 1 : w / room; // the last few pixels snap to full size
+      setSize(size);
+    };
+    const end = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.classList.remove('resizing', 'board-layout-main-resizing');
+      if (moved) ipcRenderer.send('site:size', size);
+    };
+    handle.classList.add(handle.matches('.board-layout-main-resize-icon') ? 'board-layout-main-resizing' : 'resizing'); // chess.com's own, keeps it in sight
+    handle.setPointerCapture(e.pointerId);
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('lostpointercapture', end, { once: true });
+  }, true);
 
   // ---------------------------------------------------------------- faster page changes
 

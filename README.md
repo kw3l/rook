@@ -1,171 +1,100 @@
+<div align="center">
+
+<img src="assets/icon.png" width="84" alt="">
+
 # Rook
 
-A Windows desktop client for chess.com. It runs the real chess.com site in a window of its own, with your
-games as tabs, a quieter look, boards that react to your moves, deep statistics and game reviews.
+**Chess.com, but yours.**<br>
+A Windows app for chess.com with themes, living boards, deep statistics and game reviews.
 
-![Kasparov against Topalov in Rook, with White's rook giving check on e7](docs/game.png)
+<a href="https://github.com/kw3l/rook/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/download-dark.png"><img src="docs/download-light.png" width="232" alt="Download for Windows"></picture></a>
 
-<sub>Kasparov against Topalov, Wijk aan Zee 1999: 25.Re7+ in the Aurora theme.</sub>
+<sub>Free and open source · Windows 10 and 11, 64-bit · [What's new](https://github.com/kw3l/rook/releases)</sub>
 
-> **Unofficial, and at your own risk.** Rook isn't made, endorsed or supported by Chess.com. Chess.com's
-> [user agreement](https://www.chess.com/legal/user-agreement) doesn't allow unauthorized third-party software
-> that modifies its service, and Rook restyles the site and adds to it. Chess.com could act against an account
-> that uses it. Read [Fair play](#fair-play) before you play rated games in it.
+<br>
 
-## Get started
+<a href="docs/showcase.mp4"><img src="docs/showcase.webp" width="960" alt="Rook in half a minute: a chess.com page turns into Rook, moves light up the board, games become tabs, then the clocks, statistics, a game review and the themes"></a>
 
-**[Download the installer](https://github.com/kw3l/rook/releases/latest)** (`Rook-Setup-….exe`, about 120 MB) and open
-it. It installs for your Windows account only, needs no administrator rights, and adds Rook to the Start menu and the
-desktop. You need 64-bit Windows 10 or 11.
+<sub>[Watch it with sound](docs/showcase.mp4)</sub>
 
-The installer isn't signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then
-**Run anyway**, if you downloaded it from this page.
+</div>
 
-To remove Rook, use Windows' own Installed apps list. Your settings and reviews stay in `%APPDATA%\Rook` until you
-delete that folder.
+> [!WARNING]
+> **Rook is unofficial, and you use it at your own risk.** It isn't made, endorsed or supported by Chess.com.
+> Chess.com's [user agreement](https://www.chess.com/legal/user-agreement) doesn't allow unauthorized third-party
+> software that modifies its service, and Rook restyles the site and adds to it. Chess.com could act against an
+> account that uses it. Read [Fair play](#fair-play) before you play rated games in it.
 
-### Updates
+Rook runs the real chess.com in a window of its own, so your account, games and friends are all there.
 
-Rook looks for a new version after it starts and every six hours. When there is one, **Update** appears in the top
-bar: press it to download, and once more to restart into the new version. Nothing is downloaded or installed until you
-press it, and never during a live game. You can also check by hand, or switch it off, in Settings.
-
-### Run it from the source
-
-You need [Node.js](https://nodejs.org) 22.12 or newer.
-
-```
-npm install
-npm start
-```
-
-`npm run dist` builds the installer into `dist/`.
-
-## What it does
-
-### Your games are tabs
-
-Every game you're playing sits in the top bar with its position, your opponent and your time, and lights up
-when it's your move. Open puzzles or lessons while your opponent thinks: the game keeps running in its tab.
-Daily games show up too. When it's your move and you're elsewhere, Windows notifies you and the taskbar flashes.
-
-### Themes
+## Themes
 
 Each theme is a dark room with one light in it, and brings the board and clock that belong there. One click changes
-all of it, in chess.com's pages and in Rook's own.
+all of it, in chess.com's pages and in Rook's own. One more gives you chess.com's own look back.
 
-![Carbon, Midnight, Evergreen, Dusk, Aurora and OLED](docs/themes.png)
+![Carbon, Midnight, Evergreen, Dusk, Aurora, and a theme somebody could make](docs/themes.webp)
 
-| Theme | The light | Board | Clock |
-| --- | --- | --- | --- |
-| Carbon | A white lamp over black metal | Graphite | Key |
-| Midnight | The moon over deep water | Tide | Line |
-| Evergreen | Daylight through pines | Facet | Dial |
-| Dusk | Copper on the horizon, under a plum sky | Dusk | Glow |
-| Aurora | Northern lights, green into violet | Aurora | Line |
-| OLED | None: true black, only the board is lit | Club | Key |
+<div align="center"><sub>Carbon, Midnight, Evergreen, Dusk, Aurora, and one made in Rook. OLED, in true black, is there too.</sub></div>
 
-One more button gives you chess.com's own look back.
+## Make it yours
 
-### Make it yours
+![A theme being made, with its two lights placed around the window](docs/studio.webp)
 
-![A theme being made, with its two lights placed around the window](docs/studio.png)
+- **Colours**: the page, the buttons, the squares and the last move, with a picker or a colour code.
+- **Light**: drag two lights to where they should shine from, and set their colour, strength and size.
+- **Effects**: how strong and how fast the board reacts. Any effect can be off.
+- **Parts**: boards, clocks, fifteen piece sets and five icon sets, in any combination, and your own CSS.
 
-Every theme is a starting point. Change it in Look and see it at once on the page:
-
-- **Colours**: the page, the buttons, both kinds of squares and the last move, with a picker or a colour code. The page
-  takes any hue but stays dark, so chess.com's white text can be read.
-- **Light**: drag two lights to where they should shine from, also from outside the window. Set their colour, strength
-  and size, how much the board glows, and film grain.
-- **Effects**: how strong the board's movement, the last move's trail, the capture burst, the check glow and the turn
-  edge are, and how fast they pass. Any of them can be off.
-
-Save the result as a theme of your own, or press **Copy to share** and send it to someone: they copy the text and press
+Save the result as a theme of your own, or press **Copy to share** and send it to someone. They press
 **Paste a theme**. Such a text can only hold colours, numbers and a name.
 
-### Living boards
+## Living boards
 
-Five boards are drawn live underneath chess.com's own pieces. They make what's already on the board quicker to
-see, and answer each move for under a second:
+Five boards are drawn live underneath chess.com's own pieces and answer each move for under a second: a streak to
+where the piece went, a burst when something is taken, a red glow under a king in check, and a lit edge on the side
+whose turn it is.
 
 ![Four of the living boards playing the same moves](docs/boards.webp)
 
-| Board | Looks like | What a move does |
-| --- | --- | --- |
-| Tide | Blue water | Sends rings over the surface |
-| Dusk | Copper fading into plum | Makes the colours sway |
-| Graphite | Dark metal under a lamp | The light follows the piece |
-| Facet | Cut green stone | A glint runs from square to square |
-| Aurora | Northern lights | A fold runs through them |
+In a live game against a person the board holds still, and the check glow and burst stay off. Rook never moves or
+animates the pieces themselves, so dragging is chess.com's own.
 
-All five also show:
+## Clocks
 
-- a streak from the square a piece left to the one it reached
-- a burst when something is taken
-- a red glow under a king in check
-- a lit edge on the side whose turn it is, which turns red when that side is short of time
-
-In a live game against a person the board holds still and the check glow and burst stay off. The movement can be
-switched on for live games in Look.
-
-There are seven still boards as well, and fifteen piece sets. Rook never moves or animates the pieces
-themselves, so dragging is chess.com's own.
-
-### Clocks
-
-Key, Line, Dial and Glow share one set of large digits that keep their size and place from the first minute to
-the last tenth. Both clocks turn red when time is short, and the running one becomes a solid red block when it's
-nearly gone.
-
-![The four clocks: waiting, running, low and nearly out of time](docs/clocks.png)
-
+Large digits that keep their size and place from the first minute to the last tenth, and turn red when time is short.
 Bot games without a timer get a stopwatch for each side.
 
-### Playing without distractions
+![The four clocks: waiting, running, low and nearly out of time](docs/clocks.webp)
 
-While you play a live game against a person, Rook holds back alerts about your daily games, closes its own
-panels, hides the second copy of your clock and stops loading pages in the background. Back does nothing, and
-reloading takes two presses. When the game ends, N opens a new-game page and R reviews the game.
+## Statistics
 
-### Quick pages
+![All stats: rating, what stands out, and openings](docs/stats.webp)
 
-Rook opens the new-game page, and the sidebar page you point at, before you ask for them, and keeps the last
-pages you visited open. On the PC it was built on, the new-game page shows in about 10 ms instead of 1.3 seconds,
-and going back takes under 10 ms.
+Up to two years of your games: score against what the ratings predicted, the level you performed at, openings as White
+and Black, results by opponent, game length and time of day, and the things that stand out.
 
-### Sized to your window
+## Game reviews
 
-chess.com lets only the board grow with the window. Rook enlarges the text, clocks, menus and its own panels along with
-it, so a big screen keeps the proportions of a small one. In a small window, a panel slides over chess.com's side column
-and leaves the board whole. Ctrl+= and Ctrl+− make everything bigger or smaller.
+![A game review with accuracy, a graph of the game and a better move](docs/review.webp)
 
-### Look
+Stockfish reviews your finished games on your own PC: accuracy, mistakes and blunders, a graph of the game, and what
+would have been better. Review one game, or a batch to see accuracy across your statistics.
 
-![The Look panel](docs/look.png)
+Stockfish (about 80 MB) is downloaded from its official release the first time, and checked against a known
+fingerprint before it runs. Accuracy uses the formulas Lichess publishes, so it differs from chess.com's number.
 
-Pick a theme, then change any part of it: the board, clock, pieces (fifteen sets) or icons (five sets). Changes show
-at once.
-Rook follows Windows' setting for reduced motion.
-Prefer the original? Every part can be set back to chess.com's own, and you can add your own CSS.
+## Made for playing
 
-### Statistics
-
-![All stats](docs/stats.png)
-
-The Stats panel keeps it short: ratings, trend, recent games. **All stats** goes further, over up to two years
-of games: score against what the ratings predicted, the level you performed at, openings as White and Black,
-results by opponent, game length and time of day, and the things that stand out.
-
-### Game reviews
-
-![A game review](docs/review.png)
-
-Rook reviews your finished games on your own PC with Stockfish: accuracy, best moves, inaccuracies, mistakes
-and blunders, a graph of the game, and what would have been better. Review one game, or a batch to see
-accuracy across your statistics. Stockfish (about 80 MB) is downloaded from its official release the first
-time, and checked against a known fingerprint before it runs.
-
-Accuracy uses the formulas Lichess publishes, so it will differ from chess.com's number.
+- **Your games are tabs.** Each shows its position, your opponent and your time, and lights up when it's your move.
+  Do puzzles while your opponent thinks: the game keeps running. When it's your move and you're elsewhere, Windows
+  notifies you.
+- **Nothing gets in the way.** In a live game Rook holds back alerts about daily games and closes its own panels. Back
+  does nothing, and reloading takes two presses.
+- **Pages are ready before you ask.** On the PC Rook was built on, the new-game page shows in about 10 ms instead of
+  1.3 seconds.
+- **Everything grows with the window.** Text, clocks and menus keep their proportions on a big screen. Drag the board's
+  bottom right corner to make it smaller; double-click the corner for full size.
+- **One key to the next game.** After a game, N starts a new one and R reviews it.
 
 ## Fair play
 
@@ -174,29 +103,21 @@ Accuracy uses the formulas Lichess publishes, so it will differ from chess.com's
   full statistics are closed, and a running review stops. A live game page that Rook can't read counts as one.
 - Rook never makes a move or presses one of chess.com's buttons for you.
 
-## Signing in
+## Get started
 
-Google refuses to sign in inside apps, so Rook signs in through your default browser.
+1. **[Download the installer](https://github.com/kw3l/rook/releases/latest)** (`Rook-Setup-….exe`, about 120 MB) and
+   open it. It installs for your Windows account only and needs no administrator rights.
+2. The installer isn't signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then
+   **Run anyway**, if you downloaded it from this page.
+3. Press **Sign in**. Rook signs in through your default browser.
 
-- **Firefox**: if you're already signed in to chess.com there, Rook brings that over. Firefox keeps every site's
-  cookies in one file, so Rook makes a copy of that file, reads only chess.com's rows from it and deletes it
-  straight after.
-- **Edge, Chrome or Brave**: Rook opens a separate window with its own profile. Your everyday profile is
-  never opened.
+Rook looks for new versions by itself. When there is one, **Update** appears in the top bar. Nothing is downloaded or
+installed until you press it, and never during a live game.
 
-Rook asks before it does either. You can also sign in on the page itself with an email and password. Settings → Account → Sign out signs out
-of Rook only.
+## More
 
-## Privacy
-
-Rook has no server, no account and no analytics. Settings, statistics and reviews stay on your PC in
-`%APPDATA%\Rook`. It talks to chess.com, and to GitHub to look for updates and to
-download them and Stockfish. Common ads and trackers are
-blocked by default; you can switch that off in Settings.
-
-To websites, Rook identifies itself as Chrome, the browser engine it runs on.
-
-## Shortcuts
+<details>
+<summary><b>Shortcuts</b></summary>
 
 | Keys | Action |
 | --- | --- |
@@ -218,7 +139,84 @@ To websites, Rook identifies itself as Chrome, the browser engine it runs on.
 | F11 | Full screen |
 | Ctrl+Shift+I | Developer tools for the page |
 
-## How it's built
+</details>
+
+<details>
+<summary><b>The themes and living boards</b></summary>
+
+| Theme | The light | Board | Clock |
+| --- | --- | --- | --- |
+| Carbon | A white lamp over black metal | Graphite | Key |
+| Midnight | The moon over deep water | Tide | Line |
+| Evergreen | Daylight through pines | Facet | Dial |
+| Dusk | Copper on the horizon, under a plum sky | Dusk | Glow |
+| Aurora | Northern lights, green into violet | Aurora | Line |
+| OLED | None: true black, only the board is lit | Club | Key |
+
+
+| Board | Looks like | What a move does |
+| --- | --- | --- |
+| Tide | Blue water | Sends rings over the surface |
+| Dusk | Copper fading into plum | Makes the colours sway |
+| Graphite | Dark metal under a lamp | The light follows the piece |
+| Facet | Cut green stone | A glint runs from square to square |
+| Aurora | Northern lights | A fold runs through them |
+
+
+There are seven still boards as well. The movement can be switched on for live games in Look. Rook follows Windows'
+setting for reduced motion.
+
+</details>
+
+<details>
+<summary><b>How signing in works</b></summary>
+
+Google refuses to sign in inside apps, so Rook signs in through your default browser.
+
+- **Firefox**: if you're already signed in to chess.com there, Rook brings that over. Firefox keeps every site's
+  cookies in one file, so Rook makes a copy of that file, reads only chess.com's rows from it and deletes it
+  straight after.
+- **Edge, Chrome or Brave**: Rook opens a separate window with its own profile. Your everyday profile is
+  never opened.
+
+Rook asks before it does either. You can also sign in on the page itself with an email and password.
+Settings → Account → Sign out signs out of Rook only.
+
+</details>
+
+<details>
+<summary><b>Privacy</b></summary>
+
+Rook has no server, no account and no analytics. Settings, statistics and reviews stay on your PC in
+`%APPDATA%\Rook`. It talks to chess.com, and to GitHub to look for updates and to
+download them and Stockfish. Common ads and trackers are blocked by default; you can switch that off in Settings.
+
+To websites, Rook identifies itself as Chrome, the browser engine it runs on.
+
+</details>
+
+<details>
+<summary><b>Updating and removing Rook</b></summary>
+
+Rook looks for a new version after it starts and every six hours. Press **Update** to download it, and once more to
+restart into it. You can also check by hand, or switch it off, in Settings.
+
+To remove Rook, use Windows' own Installed apps list. Your settings and reviews stay in `%APPDATA%\Rook` until you
+delete that folder.
+
+</details>
+
+<details>
+<summary><b>Run it from the source, and how it is built</b></summary>
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+```
+npm install
+npm start
+```
+
+`npm run dist` builds the installer into `dist/`.
 
 Electron and plain JavaScript, with no build step apart from the installer's.
 
@@ -241,6 +239,8 @@ src/firefox-login.js  sign-in through Firefox
 
 Rook restyles the live site, so a change at chess.com can break part of it. If something looks wrong, set
 that part back to chess.com's own in Look and open an issue.
+
+</details>
 
 ## Credits
 

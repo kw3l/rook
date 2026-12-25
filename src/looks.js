@@ -153,9 +153,11 @@ ${GAME_BUTTONS}`;
 const NO_ADS = `.board-layout-ad, .leaderboard-ad-component, :is([id^="leaderboard-"], [id^="medium-rectangle-"])[id$="-ad"], .medium-rectangle-ad-component, [class*="game-over-ad"] { display: none !important; }
 body { --adWidth: 0rem !important; }\n`;
 
-// chess.com remembers a board size in pixels, from whatever window it was last set in. This lets the
-// board fill the window it's actually in, and puts away the handle that would set a size again.
-const FIT = `body { --modifiedBoardWidth: 9999px !important; } .board-layout-icon.resize { display: none !important; }\n`;
+// chess.com remembers a board size in pixels, from whatever window it was last set in. Rook keeps a share of
+// the room there is instead, so the board fills the window, or the same part of any window you put it in.
+const ROOM = 'min(var(--boardMaxWidthWithPieces), var(--boardMaxHeight))';
+const sizeOf = (v) => (v >= .2 && v < 1 ? Math.round(v * 1e4) / 1e4 : 1);
+const fit = (size) => `body { --modifiedBoardWidth: ${size < 1 ? `calc(${size} * ${ROOM})` : '9999px'} !important; }\n`;
 
 const HOST = ':is(.clock-component, .move-time-time)[data-rk]';
 const CLOCK_HOSTS = `${HOST} { position: relative !important; background: none !important; box-shadow: none !important; opacity: 1 !important; min-width: 140px; height: 40px; }
@@ -171,8 +173,9 @@ function forSite(s) {
   // On its own theme a board casts that theme's colour; any other board casts the colour of its dark squares.
   const dark = board.c && themes.lch(board.c[1]);
   const cast = (theme.cast && board.id === themes.THEMES.find((x) => x.cast === theme.cast)?.board && !theme.edits.board) || !dark ? theme.cast : [.62, Math.min(.14, dark[1] * 1.4), dark[2]];
-  // Colours are apart from the rest, so that picking one replaces a few lines and not the fonts and pictures.
-  const tint = [themes.siteCss(theme, cast), `:root { --rk-face: ${t.face}; --rk-ink: #f3f4f6; --rk-lit: ${t.lit}; --rk-lit-ink: ${t.litInk}; }\n`, boardCss(board)].join('');
+  const size = sizeOf(s.boardSize);
+  // Colours (and the board's size) are apart from the rest, so that picking one replaces a few lines and not the fonts and pictures.
+  const tint = [themes.siteCss(theme, cast), `:root { --rk-face: ${t.face}; --rk-ink: #f3f4f6; --rk-lit: ${t.lit}; --rk-lit-ink: ${t.litInk}; }\n`, boardCss(board), s.fitBoard ? fit(size) : ''].join('');
   const clock = CLOCKS.some((c) => c.id === s.clock) ? s.clock : CLOCKS[0].id;
   const css = [
     FONTS,
@@ -184,9 +187,8 @@ function forSite(s) {
     clock === 'site' ? '' : `${CLOCK_CSS}\n${CLOCK_HOSTS}`,
     s.motion ? MOTION : '',
     s.blockAds ? NO_ADS : '',
-    s.fitBoard ? FIT : '',
   ].join('');
-  return { css, tint, own: s.customCss || '', clock, motion: s.motion, liveMotion: s.liveMotion, living: living ? board.id : null, board: living ? { ...board, fx: fxOf(s.fx) } : null };
+  return { css, tint, own: s.customCss || '', size: s.fitBoard ? size : null, room: ROOM, clock, motion: s.motion, liveMotion: s.liveMotion, living: living ? board.id : null, board: living ? { ...board, fx: fxOf(s.fx) } : null };
 }
 
 const summary = () => ({ clocks: CLOCKS, living: LIVING, boards: BOARDS, icons: icons.summary(), pieces: PIECES.map((p) => ({ ...p, img: p.id === 'site' ? null : pieceUrl(p.id, 'wn') })) });
@@ -209,4 +211,4 @@ function repair(s) {
   return out;
 }
 
-module.exports = { repair, tidy, share, unshare, forSite, summary, KEYS: ['theme', 'edits', 'mine', 'fx', 'clock', 'board', 'pieces', 'icons', 'motion', 'liveMotion', 'restyle', 'fitBoard', 'blockAds', 'customCss'] };
+module.exports = { sizeOf, repair, tidy, share, unshare, forSite, summary, KEYS: ['theme', 'edits', 'mine', 'fx', 'clock', 'board', 'pieces', 'icons', 'motion', 'liveMotion', 'restyle', 'fitBoard', 'boardSize', 'blockAds', 'customCss'] };
