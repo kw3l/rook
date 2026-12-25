@@ -13,9 +13,9 @@ A Windows app for chess.com with themes, living boards, deep statistics and game
 
 <br>
 
-<a href="docs/showcase.mp4"><img src="docs/showcase.webp" width="960" alt="Rook in half a minute: a chess.com page turns into Rook, moves light up the board, games become tabs, then the clocks, statistics, a game review and the themes"></a>
+<img src="docs/showcase.webp" width="960" alt="Rook in half a minute: a chess.com page turns into Rook, moves light up the board, games become tabs, then the clocks, statistics, a game review and the themes">
 
-<sub>[Watch it with sound](docs/showcase.mp4)</sub>
+<sub>[Download the video with sound](https://github.com/kw3l/rook/raw/main/docs/showcase.mp4) (1080p, 10 MB)</sub>
 
 </div>
 
