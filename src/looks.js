@@ -1,0 +1,194 @@
+// Everything besides colour that Rook changes on chess.com: clocks, boards, pieces, icons, sizing and the
+// restyle (type, flat buttons). Colours are in themes.js, living boards in site/boards.js.
+const fs = require('node:fs');
+const path = require('node:path');
+const themes = require('./themes');
+const icons = require('./icons');
+
+const font = (file) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(__dirname, '..', 'assets', 'fonts', file)).toString('base64')}) format("woff2")`;
+const FONTS = `@font-face { font-family: "Rook Grotesk"; src: ${font('hanken-grotesk-wght.woff2')}; font-weight: 100 900; }\n`;
+const CLOCK_CSS = fs.readFileSync(path.join(__dirname, 'site', 'clock.css'), 'utf8');
+
+const CLOCKS = [
+  { id: 'key', name: 'Key' }, { id: 'line', name: 'Line' }, { id: 'dial', name: 'Dial' },
+  { id: 'glow', name: 'Glow' }, { id: 'site', name: 'Chess.com' },
+];
+
+// `c`: light and dark square. The dark ones stay in the middle, so black pieces show as well as white ones.
+// `light`: the last move, in a hue neither square has.
+// Living boards are drawn by site/boards.js.
+const LIVING = [
+  { id: 'tide', name: 'Tide', c: ['#dde8f1', '#5f8db3'], light: '#19c3ff' },
+  { id: 'dusk', name: 'Dusk', c: ['#f0e6e4', '#b05a5e'], light: '#ff9a3d' },
+  { id: 'graphite', name: 'Graphite', c: ['#ccd2da', '#707a88'], light: '#3fa9ff' },
+  { id: 'facet', name: 'Facet', c: ['#e3eee7', '#43906f'], light: '#22e0a0' },
+];
+const BOARDS = [
+  { id: 'site', name: 'Chess.com' },
+  { id: 'vinyl', name: 'Club', c: ['#e9efe2', '#5b9160'], light: '#7be04a' },
+  { id: 'sea', name: 'Sea', c: ['#dcebea', '#4f9399'], light: '#2fe0e6' },
+  { id: 'slate', name: 'Slate', c: ['#dce1e8', '#73849c'], light: '#4db4ff' },
+  { id: 'mono', name: 'Mono', c: ['#e8eaed', '#8d939c'], light: '#5aa9ff' },
+  { id: 'walnut', name: 'Walnut', c: ['#eedcc6', '#ab7750'], light: '#ff9f45' },
+  { id: 'brick', name: 'Brick', c: ['#f1dfd8', '#ba6350'], light: '#ff9a4d' },
+  { id: 'plum', name: 'Plum', c: ['#ebe4ef', '#8b6ca3'], light: '#ff86c8' },
+];
+// Boards and clocks that are gone, and what comes closest.
+const MOVED = { board: { ripple: 'tide', hatch: 'graphite', ascii: 'graphite', glow: 'graphite', coal: 'mono', news: 'mono' }, clock: { hatch: 'dial', ascii: 'dial' } };
+
+// Colour, board and clock that were chosen together.
+const SETS = [
+  { id: 'carbon', name: 'Carbon', theme: 'carbon', board: 'graphite', clock: 'key' },
+  { id: 'harbour', name: 'Harbour', theme: 'midnight', board: 'tide', clock: 'line' },
+  { id: 'garden', name: 'Garden', theme: 'forest', board: 'facet', clock: 'dial' },
+  { id: 'evening', name: 'Evening', theme: 'rose', board: 'dusk', clock: 'glow' },
+];
+
+const PIECES = [
+  { id: 'site', name: 'Chess.com' }, { id: 'neo', name: 'Neo' }, { id: 'classic', name: 'Classic' }, { id: 'alpha', name: 'Alpha' },
+  { id: 'club', name: 'Club' }, { id: 'tournament', name: 'Tourney' }, { id: 'wood', name: 'Wood' }, { id: 'neo_wood', name: 'Neo wood' },
+  { id: 'cases', name: 'Cases' }, { id: 'condal', name: 'Condal' }, { id: 'book', name: 'Book' }, { id: 'newspaper', name: 'Newspaper' },
+  { id: 'modern', name: 'Modern' }, { id: 'icy_sea', name: 'Icy sea' }, { id: '8_bit', name: '8-bit' },
+];
+const pieceUrl = (set, p) => `https://images.chesscomfiles.com/chess-themes/pieces/${set}/150/${p}.png`;
+
+const findBoard = (id) => LIVING.find((x) => x.id === id) ?? BOARDS.find((x) => x.id === id);
+const checks = ([light, dark]) => `repeating-conic-gradient(${dark} 0 25%, ${light} 0 50%) 0 0 / 25% 25%`;
+
+// chess.com's boards; its start page has a plain one of its own.
+const ON_BOARD = ':is(wc-chess-board, chess-board, #board.board)';
+
+// chess.com marks the last move, and squares you click, with one kind of highlight. Its red ones (premoves, squares you mark) keep
+// their own colour, or a premove would look like a move that was played.
+const NOT_RED = ['244, 42, 50', '235, 97, 80'].map((c) => `:not([style*="rgb(${c})"])`).join('');
+
+function boardCss(id) {
+  const b = findBoard(id);
+  if (!b?.c) return '';
+  const [light, dark] = b.c; // a living board's own squares show until its first frame, and stay if the PC can't draw it
+  return `${ON_BOARD} { background: ${checks(b.c)} !important; }
+.coordinate-light { fill: ${dark} !important; } .coordinate-dark { fill: ${light} !important; }
+.rk-board { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+:is(wc-chess-board, chess-board) .highlight[style*="opacity: 0.5"]${NOT_RED} { background-color: ${b.light} !important; }\n`;
+}
+
+function pieceCss(id) {
+  if (id === 'site' || !PIECES.some((p) => p.id === id)) return '';
+  return ['w', 'b'].flatMap((c) => [...'kqrbnp'].map((p) =>
+    `${ON_BOARD} .piece.${c}${p}, .promotion-piece.${c}${p} { background-image: url(${pieceUrl(id, c + p)}) !important; }`)).join('\n') + '\n';
+}
+
+// Nothing here touches the board: chess.com positions a dragged piece itself, and any transform or
+// animation of ours on it moves the piece away from the pointer.
+const MOTION = `@media (prefers-reduced-motion: no-preference) {
+@keyframes rk-in { from { opacity: 0; translate: 0 6px; } }
+.board-modal-component, [class*="game-over-modal-shell-content"] { animation: rk-in .22s cubic-bezier(.2,.8,.2,1); }
+[class*="cc-button-component"]:active { translate: 0 1px; }
+}
+`;
+
+// chess.com shows some of its game buttons (Resign, Undo, Hint...) as a bare icon and keeps the word for screen
+// readers. This writes that word on the button, in whatever language the page is in. Move arrows stay arrows.
+const BARE = '.board-layout-sidebar [class*="cc-button-component"][aria-label]:not(:has(> span:not([class*="cc-button-icon"]))):not(.game-buttons-container-component > *)';
+const SMALL = '.game-controls-controller-component [class*="cc-icon-button-component"][aria-label]';
+const GAME_BUTTONS = `
+.game-controls-controller-component { container-type: inline-size; }
+${BARE} { display: flex !important; align-items: center; justify-content: center; gap: 8px; }
+${BARE}::after { content: attr(aria-label) !important; position: static !important; display: block !important; width: auto !important; height: auto !important; background: none !important; box-shadow: none !important; opacity: 1 !important;
+  font: 560 15px/1.2 "Rook Grotesk", "Segoe UI", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${SMALL} { width: auto !important; padding: 0 8px !important; gap: 6px; display: inline-flex !important; align-items: center; }
+${SMALL}::after { content: attr(aria-label) !important; position: static !important; font: 500 13px/1 "Rook Grotesk", "Segoe UI", sans-serif; white-space: nowrap; }
+@container (max-width: 420px) {
+  ${BARE} { flex-direction: column; gap: 2px; } ${BARE}::after { font-size: 11px; max-width: 100%; }
+  ${SMALL} { padding: 0 5px !important; } ${SMALL}::after { font-size: 12px; }
+}
+.board-layout-sidebar [class*="cc-icon-button-component"], .board-layout-sidebar .eco-opening-component a { color: #ffffffc7 !important; }
+.board-layout-sidebar [class*="cc-icon-button-component"]:hover { color: #fff !important; background: #ffffff1a !important; border-radius: 4px; }
+`;
+
+function restyleCss(t) {
+  return `
+body, button, input, select, textarea, h1, h2, h3, h4, h5, [class*="cc-text"], [class*="cc-heading"], [class*="cc-button"], [class*="cc-sidebar-header-title"], [class*="game-over-modal"] {
+  font-family: "Rook Grotesk", "Segoe UI", sans-serif !important; }
+h1, h2, h3, [class*="cc-heading"], [class*="cc-sidebar-header-title"] { font-weight: 640 !important; letter-spacing: -.02em !important; text-shadow: none !important; }
+
+/* flat, square buttons: one lit, the rest quiet */
+[class*="cc-button-component"] { border-radius: 4px !important; text-shadow: none !important; letter-spacing: -.01em; }
+[class*="cc-button-primary"] { background: ${t.lit} !important; box-shadow: none !important; }
+[class*="cc-button-primary"]:hover { background: color-mix(in srgb, ${t.lit} 88%, #fff) !important; }
+[class*="cc-button-primary"], [class*="cc-button-primary"] :is(span, svg, div) { color: ${t.litInk} !important; fill: ${t.litInk}; text-shadow: none !important; }
+[class*="cc-button-secondary"] { background: #ffffff1f !important; box-shadow: inset 0 0 0 1px #ffffff24 !important; color: #f3f4f6 !important; }
+[class*="cc-button-secondary"]:hover { background: #ffffff2e !important; }
+
+/* sidebar */
+.sidebar-link { border-radius: 4px !important; }
+.sidebar-link-text { font-weight: 520 !important; font-size: 15px !important; }
+.sidebar-container { box-shadow: 1px 0 0 #ffffff0f !important; }
+
+/* side panel and dialogs */
+.board-layout-sidebar > *, [class*="game-over-modal-shell-content"], .board-modal-component { border-radius: 4px !important; }
+/* the panel beside the board is a surface of its own, so it doesn't fade into the page */
+.board-layout-sidebar > :is(.sidebar-component, div):first-child { background-color: color-mix(in srgb, var(--rk-face) 72%, transparent) !important; box-shadow: inset 0 0 0 1px #ffffff1c; }
+.cc-confirmation-popover-popover, [class*="cc-popover-wrapper-motion"] { background-image: none !important; }
+/* pieces you've taken: larger, and black ones get a light edge so they show on a dark page */
+.captured-pieces { zoom: 1.2; }
+.captured-pieces [class*="captured-pieces-b-"] { filter: drop-shadow(0 0 .6px #fff) drop-shadow(0 0 .6px #ffffffb0); }
+.captured-pieces-score { color: #ffffffc7 !important; font-weight: 600; }
+[class*="cc-sidebar-header-feature-icon"] { display: none !important; }
+.bot-speech-content-botMessage { background: var(--rk-face) !important; color: var(--rk-ink) !important; border-radius: 4px !important; box-shadow: inset 0 0 0 1px #ffffff14; }
+.bot-speech-content-botMessage * { color: inherit !important; } .bot-speech-content-tip-path { fill: var(--rk-face) !important; }
+${GAME_BUTTONS}`;
+}
+
+// The space ads leave behind once their hosts are blocked.
+const NO_ADS = `.board-layout-ad, .leaderboard-ad-component, [class*="game-over-ad"] { display: none !important; }
+body { --adWidth: 0rem !important; }\n`;
+
+// chess.com remembers a board size in pixels, from whatever window it was last set in. This lets the
+// board fill the window it's actually in, and puts away the handle that would set a size again.
+const FIT = `body { --modifiedBoardWidth: 9999px !important; } .board-layout-icon.resize { display: none !important; }\n`;
+
+const HOST = ':is(.clock-component, .move-time-time)[data-rk]';
+const CLOCK_HOSTS = `${HOST} { position: relative !important; background: none !important; box-shadow: none !important; opacity: 1 !important; min-width: 140px; height: 40px; }
+${HOST} > :not(.rk-clock) { opacity: 0 !important; }
+.rk-watch { position: absolute; right: 0; top: 0; width: 140px; height: 40px; }\n`;
+
+/** What a chess.com page needs from Rook: { css, clock, motion, liveMotion, living, board }. */
+function forSite(s) {
+  const theme = themes.byId(s.theme);
+  const t = themes.tokens(theme);
+  const board = findBoard(s.board);
+  const living = LIVING.includes(board);
+  const clock = CLOCKS.some((c) => c.id === s.clock) ? s.clock : CLOCKS[0].id;
+  const css = [
+    FONTS,
+    themes.siteCss(theme),
+    // chess.com fades its background in on every page load.
+    'html, body { transition: none !important; }\n',
+    `:root { --rk-face: ${t.face}; --rk-ink: #f3f4f6; --rk-lit: ${t.lit}; --rk-lit-ink: ${t.litInk}; }\n`,
+    s.restyle ? restyleCss(t) : '',
+    icons.siteCss(s.icons),
+    boardCss(s.board),
+    pieceCss(s.pieces),
+    clock === 'site' ? '' : `${CLOCK_CSS}\n${CLOCK_HOSTS}`,
+    s.motion ? MOTION : '',
+    s.blockAds ? NO_ADS : '',
+    s.fitBoard ? FIT : '',
+    s.customCss ? `\n/* custom */\n${s.customCss}\n` : '',
+  ].join('');
+  return { css, clock, motion: s.motion, liveMotion: s.liveMotion, living: living ? board.id : null, board: living ? board : null };
+}
+
+const summary = () => ({ sets: SETS, clocks: CLOCKS, living: LIVING, boards: BOARDS, icons: icons.summary(), pieces: PIECES.map((p) => ({ ...p, img: p.id === 'site' ? null : pieceUrl(p.id, 'wn') })) });
+
+/** Swap a clock, board or theme that no longer exists for the one that comes closest. */
+function repair(s) {
+  const out = {};
+  for (const [key, moved] of Object.entries(MOVED)) if (moved[s[key]]) out[key] = moved[s[key]];
+  if (!themes.THEMES.some((t) => t.id === s.theme)) out.theme = themes.THEMES[0].id;
+  if (!CLOCKS.some((c) => c.id === (out.clock ?? s.clock))) out.clock = CLOCKS[0].id;
+  if (!findBoard(out.board ?? s.board)) out.board = LIVING[0].id;
+  return out;
+}
+
+module.exports = { repair, forSite, summary, KEYS: ['theme', 'clock', 'board', 'pieces', 'icons', 'motion', 'liveMotion', 'restyle', 'fitBoard', 'blockAds', 'customCss'] };

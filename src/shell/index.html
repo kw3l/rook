@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
+  <title>Rook</title>
+  <link rel="stylesheet" href="../site/clock.css">
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+  <header id="titlebar">
+    <div class="side left">
+      <button id="back" class="op" data-icon="caret-left" title="Back (Alt+←)" aria-label="Back"></button>
+      <button id="forward" class="op" data-icon="caret-right" title="Forward (Alt+→)" aria-label="Forward"></button>
+      <button id="reload" class="op" data-icon="arrow-clockwise" title="Reload (Ctrl+R)" aria-label="Reload"></button>
+    </div>
+
+    <nav id="games" aria-label="Open pages and games"></nav>
+
+    <div class="side right">
+      <span id="hint" role="status" hidden></span>
+      <button class="key sm lit" id="signin" hidden title="Sign in to chess.com with your browser">Sign in</button>
+      <button class="menu" data-panel="stats" title="Stats (Ctrl+Shift+S)"><i data-icon="chart-line-up"></i><span>Stats</span></button>
+      <button class="menu" data-panel="themes" title="Look (Ctrl+Shift+T)"><i data-icon="palette"></i><span>Look</span></button>
+      <button class="menu" data-panel="settings" title="Settings (Ctrl+,)"><i data-icon="gear-six"></i><span>Settings</span></button>
+    </div>
+    <div id="progress"></div>
+  </header>
+
+  <main id="stage" class="mod"><p class="loading">Loading chess.com…</p><div id="page" hidden></div></main>
+
+  <aside id="panel" class="mod" hidden>
+    <section data-panel="stats">
+      <div class="mod-head">
+        <p class="mod-label" id="stats-kicker">Stats</p>
+        <button class="go" id="all-stats" title="All stats (Ctrl+Shift+A)" style="margin-left:auto">All stats<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        <button class="op" id="stats-refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.35-5.65L20 8.5"/><path d="M20 4v4.5h-4.5"/></svg></button>
+      </div>
+      <div id="stats-body"></div>
+    </section>
+
+    <section data-panel="themes">
+      <p class="group first">Sets</p>
+      <div id="look-sets" class="sets"></div>
+      <p class="group">Colour</p>
+      <div id="look-theme" class="swatches"></div>
+      <p class="group">Clock</p>
+      <div id="look-clock" class="clocks"></div>
+      <p class="group">Living boards</p>
+      <div id="look-living" class="swatches two"></div>
+      <label class="row-toggle"><input type="checkbox" data-look="motion"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Animate boards and clocks</span></label>
+      <label class="row-toggle"><input type="checkbox" data-look="liveMotion"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Animate the board in live games too</span></label>
+      <p class="group">Still boards</p>
+      <div id="look-board" class="swatches four"></div>
+      <p class="group">Icons</p>
+      <div id="look-icons" class="swatches"></div>
+      <p class="group">Pieces</p>
+      <div id="look-pieces" class="swatches five"></div>
+      <p class="group">Page</p>
+      <label class="row-toggle"><input type="checkbox" data-look="restyle"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Restyle chess.com’s buttons and type</span></label>
+      <label class="row-toggle"><input type="checkbox" data-look="fitBoard"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Board fills the window</span></label>
+    </section>
+
+    <section data-panel="settings">
+      <div class="mod-head"><p class="mod-label">Settings</p></div>
+      <p class="group" style="margin-top:4px">Account</p>
+      <div class="account">
+        <div class="acct-row"><span class="acct-dot"></span><span id="acct-text">Checking…</span></div>
+        <p class="caption" id="acct-hint">Google won’t sign in inside apps, so Rook signs in through a separate window of your browser, then brings the sign-in over.</p>
+        <div class="acct-keys">
+          <button class="key lit" id="acct-login">Sign in with browser</button>
+          <button class="key" id="acct-logout" hidden>Sign out</button>
+          <button class="key" id="acct-cancel" hidden>Cancel</button>
+        </div>
+        <p class="acct-status" id="acct-status" hidden></p>
+      </div>
+
+      <form id="settings" autocomplete="off">
+        <label class="field"><span>chess.com username</span>
+          <input name="username" placeholder="For Stats" spellcheck="false"></label>
+        <label class="field"><span>Open on</span>
+          <select name="startPage" id="startPage"></select></label>
+        <label class="field"><span>Zoom <output id="zoom-out"></output></span>
+          <input name="zoom" type="range" min="0.5" max="2" step="0.1"></label>
+
+        <p class="group">Alerts</p>
+        <label class="row-toggle"><input type="checkbox" name="notifications"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Desktop notifications</span></label>
+        <label class="row-toggle"><input type="checkbox" name="flashOnTurn"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Flash the taskbar on your move</span></label>
+
+        <p class="group">App</p>
+        <label class="row-toggle"><input type="checkbox" name="blockAds"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Block ads and trackers</span></label>
+        <label class="row-toggle"><input type="checkbox" name="minimizeToTray"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Keep running in the tray</span></label>
+
+        <label class="field" style="margin-top:16px"><span>Custom CSS for chess.com</span>
+          <textarea name="customCss" rows="6" spellcheck="false" placeholder=".board-layout-sidebar { border-radius: 12px; }"></textarea></label>
+      </form>
+
+      <p class="group">Shortcuts</p>
+      <dl class="keys">
+        <div><dt><kbd>Ctrl</kbd><kbd>N</kbd></dt><dd>New game</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>Tab</kbd></dt><dd>Next game</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>`</kbd></dt><dd>Game where it’s your move</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>1</kbd></dt><dd>Back to browsing</dd></div>
+        <div><dt><kbd>Alt</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>Back and forward</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>⇧</kbd><kbd>S</kbd></dt><dd>Stats</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>⇧</kbd><kbd>A</kbd></dt><dd>All stats</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>⇧</kbd><kbd>T</kbd></dt><dd>Look</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>=</kbd><kbd>−</kbd></dt><dd>Zoom</dd></div>
+        <div><dt><kbd>N</kbd></dt><dd>New game, after a game</dd></div>
+        <div><dt><kbd>R</kbd></dt><dd>Review, after a game</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>W</kbd></dt><dd>Close a finished game</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Close Rook’s page or panel</dd></div>
+        <div><dt><kbd>F11</kbd></dt><dd>Full screen</dd></div>
+      </dl>
+    </section>
+  </aside>
+
+  <script src="../site/boards.js"></script>
+  <script src="../site/clock.js"></script>
+  <script src="shell.js"></script>
+  <script src="insights.js"></script>
+  <script src="review.js"></script>
+</body>
+</html>

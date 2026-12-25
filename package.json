@@ -1,0 +1,32 @@
+{
+  "name": "rook",
+  "productName": "Rook",
+  "version": "0.2.0",
+  "description": "An unofficial Windows desktop client for chess.com: games as tabs, living boards, deep statistics and Stockfish game reviews.",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "icon": "electron scripts/make-icon.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  },
+  "keywords": [
+    "chess",
+    "chess-com",
+    "chess-client",
+    "desktop-app",
+    "windows",
+    "electron",
+    "stockfish",
+    "game-review",
+    "chess-statistics",
+    "themes",
+    "webgl"
+  ]
+}
