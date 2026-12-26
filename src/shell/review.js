@@ -137,6 +137,7 @@ function goPly(rv, root, to) {
   // Keep each piece's element where it can be kept, so a move slides.
   const men = $('.men', root);
   const want = menOf(fen);
+  for (const el of men.querySelectorAll('.gone')) el.remove();
   const have = [...men.children];
   const free = [];
   for (const el of have) { if (want.get(Number(el.dataset.sq)) === el.dataset.p) want.delete(Number(el.dataset.sq)); else free.push(el); }
@@ -154,7 +155,8 @@ function goPly(rv, root, to) {
     }
     el.dataset.sq = sq;
   }
-  for (const el of free) el.remove();
+  const taking = forward && m?.san.includes('x') && motionOn(); // a captured piece stays until the other one is there, as on chess.com
+  for (const el of free) { if (taking) el.className = 'gone'; else el.remove(); }
   men.classList.toggle('slide', motionOn());
   for (const el of men.children) { const [x, y] = place(Number(el.dataset.sq)); el.style.transform = `translate(${x * 100}%, ${y * 100}%)`; }
 
@@ -172,7 +174,7 @@ function goPly(rv, root, to) {
     const before = menOf(r.moves[step - 2]?.fen ?? r.start), to = index(m.uci.slice(2, 4)), gone = m.san.includes('x') ? before.get(to) ?? (m.fen.split(' ')[1] === 'w' ? 'P' : 'p') : null; // a pawn that passed by stood beside it
     const face = (p) => `https://images.chesscomfiles.com/chess-themes/pieces/${set}/150/${p === p.toUpperCase() ? 'w' : 'b'}${p.toLowerCase()}.png`;
     rv.living?.land(x + 0.5, y + 0.5, { still: !forward, from: [fx + 0.5, fy + 0.5], took: gone && { src: face(gone) }, src: face(before.get(index(m.uci.slice(0, 2))) ?? 'P'), sliding: motionOn() });
-    clearTimeout(rv.arrives); rv.arrives = setTimeout(() => rv.living?.hit(), SLIDE);
+    clearTimeout(rv.arrives); rv.arrives = setTimeout(() => { for (const el of men.querySelectorAll('.gone')) el.remove(); rv.living?.hit(); }, SLIDE);
   } else rv.living?.clear();
   const king = m && /[+#]/.test(m.san) && [...menOf(m.fen)].find(([, p]) => p === (m.fen.split(' ')[1] === 'w' ? 'K' : 'k'));
   rv.living?.check(king ? place(king[0]).map((v) => v + 0.5) : null, Boolean(m?.san.includes('#')));

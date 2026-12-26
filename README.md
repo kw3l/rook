@@ -53,9 +53,10 @@ Save the result as a theme of your own, or press **Copy to share** and send it t
 
 ## Boards that show the move
 
-Every board, chess.com's own included, can draw the way the piece went, break a captured piece into shards, light up a king in
-check, dim the room at checkmate, and mark the side whose turn it is. On chess.com's boards the effects take the colour of
-that board's own highlights. Ten living boards also have a surface that moves for under a second after each move.
+Every board, chess.com's own included, can draw the way the piece went, let a captured piece fade or drift off as dust, light up a
+king in check, dim the room at checkmate, and mark the side whose turn it is. It's all light, shadow and the board's own squares:
+everything fades in and out, also when the next move comes early, and nothing covers a piece. On chess.com's boards the effects
+take the colour of that board's own highlights. Ten living boards also have a surface that answers each move with one slow breath.
 
 ![Six of the living boards playing the same moves, each with its own effects](docs/boards.webp)
 

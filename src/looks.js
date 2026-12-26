@@ -88,9 +88,8 @@ function boardCss(b) {
 .coordinate-light { fill: ${dark} !important; } .coordinate-dark { fill: ${light} !important; }\n`;
 }
 
-// Rook's own layers on a board: under the pieces, above them, and the echoes a piece leaves.
-const LAYERS = `.rk-board, .rk-over { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; } .rk-over { z-index: 1; }
-.rk-echo { position: absolute; left: 0; top: 0; aspect-ratio: 1; background: 0 0 / 100% 100% no-repeat; pointer-events: none; opacity: 0; }\n`;
+// Rook's own layers on a board: both under the pieces.
+const LAYERS = `.rk-board, .rk-over { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }\n`;
 
 function pieceCss(id) {
   if (id === 'site' || !PIECES.some((p) => p.id === id)) return '';

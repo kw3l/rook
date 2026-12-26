@@ -201,7 +201,7 @@ function openPicker(well) {
 // ---- effects: a set to start from, then a style and a strength for each
 
 const ROWS = { // what each effect may be tuned by besides its strength, and in which styles
-  trail: [['width', 'Width', 40, 200, ['comet', 'line', 'steps', 'dots']], ['stay', 'What stays', 0, 200, ['comet', 'line', 'steps', 'dots', 'echo']]],
+  trail: [['width', 'Width', 40, 200, ['glide', 'thread', 'line']], ['stay', 'What stays', 0, 200, ['glide', 'thread', 'blur', 'path', 'line']]],
 };
 const AMOUNT = { trail: 'trailAmt', land: 'landAmt', capture: 'captureAmt', check: 'checkAmt', turn: 'turnAmt', squares: 'squaresAmt' };
 function wireEffects() {
