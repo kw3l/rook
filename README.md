@@ -13,9 +13,9 @@ A Windows app for chess.com with themes, living boards, deep statistics and game
 
 <br>
 
-<img src="docs/showcase.webp" width="960" alt="Rook in half a minute: a chess.com page turns into Rook, moves light up the board, games become tabs, then the clocks, statistics, a game review and the themes">
+<picture><source type="image/avif" srcset="docs/showcase.avif"><img src="docs/showcase.webp" width="960" alt="Rook in 43 seconds: a chess.com page turns into Rook, moves glide over twelve boards, then the effects, game tabs, clocks, statistics, a game review, the lights, hiding buttons, and twelve themes in a row"></picture>
 
-<sub>[Download the video with sound](https://github.com/kw3l/rook/raw/main/docs/showcase.mp4) (1080p, 10 MB)</sub>
+<sub>[Download the video with sound](https://github.com/kw3l/rook/raw/main/docs/showcase.mp4) (43 seconds, 1080p, 10 MB)</sub>
 
 </div>
 
@@ -27,6 +27,10 @@ A Windows app for chess.com with themes, living boards, deep statistics and game
 
 Rook runs the real chess.com in a window of its own, so your account, games and friends are all there.
 
+**[Themes](#themes)** · **[Effects](#boards-that-show-the-move)** · **[Make it yours](#make-it-yours)** ·
+**[Clocks](#clocks)** · **[Tabs](#made-for-playing)** · **[Statistics](#statistics)** · **[Reviews](#game-reviews)** ·
+**[Fair play](#fair-play)** · **[Get started](#get-started)**
+
 ## Themes
 
 Twelve themes. Each is a dark room with one light in it, and brings the board, the clock and the effects that belong there.
@@ -36,32 +40,36 @@ One click changes all of it, in chess.com's pages and in Rook's own. One more gi
 
 <div align="center"><sub>Carbon, Midnight, Aurora, Evergreen, Dusk, Sakura, Ember, Glacier, Royal, Neon, Garnet, and OLED in true black.</sub></div>
 
-## Make it yours
+## Boards that show the move
+
+Pieces leave a soft trail, captures fade or drift off as dust, a king in check lights up, and the room dims at checkmate.
+It works on every board, chess.com's own included, where the effects take the colour of that board's highlights.
+
+![Six of the living boards playing the same moves, each with its own effects](docs/boards.webp)
+
+It's all light, shadow and the board's own squares. Everything fades in and out, also when the next move comes early, and
+nothing covers a piece. Ten living boards also have a surface that answers each move with one slow breath of light.
 
 ![The Effects tab, with a small board that plays each effect as you choose it](docs/effects.webp)
 
-- **Effects**: pick a set, then change any part of it: the trail, the landing, captures, check, checkmate, whose turn it is
-  and the last move. Each has its own styles and strength. A small board plays what you choose as you choose it.
+Pick one of six sets, then change any part of it: the trail, the landing, captures, check, checkmate, whose turn it is and
+the last move. Each has its own styles and strength, and a small board plays your choice right away.
+
+A king in check isn't marked while you play a person, and one switch keeps live games free of effects altogether. Rook never
+moves or animates chess.com's pieces, so dragging is chess.com's own.
+
+## Make it yours
+
+![The Page tab: ticks for the parts of chess.com's pages, with most of the menu, the ratings and some buttons hidden](docs/buttons.webp)
+
+- **Buttons**: show or hide nearly forty parts of chess.com's pages, from Flip board to ratings. Point at anything else to
+  hide it too, and bring it back whenever you like.
 - **Colours**: the page, the buttons, the squares and the effects, with a picker or a colour code.
 - **Light**: drag two lights to where they should shine from, and set their colour, strength and size.
-- **Buttons**: show or hide nearly forty parts of chess.com's pages, from Flip board to ratings. Anything else you can point at
-  and hide, and bring back later.
 - **Parts**: boards, ten clocks, fifteen piece sets and five icon sets, in any combination, and your own CSS.
 
 Save the result as a theme of your own, or press **Copy to share** and send it to someone. They press
 **Paste a theme**. Such a text can only hold colours, numbers and a name.
-
-## Boards that show the move
-
-Every board, chess.com's own included, can draw the way the piece went, let a captured piece fade or drift off as dust, light up a
-king in check, dim the room at checkmate, and mark the side whose turn it is. It's all light, shadow and the board's own squares:
-everything fades in and out, also when the next move comes early, and nothing covers a piece. On chess.com's boards the effects
-take the colour of that board's own highlights. Ten living boards also have a surface that answers each move with one slow breath.
-
-![Six of the living boards playing the same moves, each with its own effects](docs/boards.webp)
-
-A king in check isn't marked while you play a person, and one switch keeps live games free of effects altogether. Rook never
-moves or animates chess.com's pieces, so dragging is chess.com's own.
 
 ## Clocks
 
@@ -70,6 +78,21 @@ The meters glide instead of jumping, and the turn changes hands the moment the m
 stopwatch for each side.
 
 ![The ten clocks: waiting, running and nearly out of time](docs/clocks.webp)
+
+## Made for playing
+
+![Three games as tabs in the top bar, each with its position, opponent and time](docs/tabs.webp)
+
+- **Your games are tabs.** Each shows its position, your opponent and your time, and lights up when it's your move.
+  Do puzzles while your opponent thinks: the game keeps running. When it's your move and you're elsewhere, Windows
+  notifies you.
+- **Nothing gets in the way.** In a live game Rook holds back alerts about daily games and closes its own panels. Back
+  does nothing, and reloading takes two presses.
+- **Pages are ready before you ask.** On the PC Rook was built on, the new-game page shows in about 10 ms instead of
+  1.3 seconds.
+- **Everything grows with the window.** Text, clocks and menus keep their proportions on a big screen. Drag the board's
+  bottom right corner to make it smaller; double-click the corner for full size.
+- **One key to the next game.** After a game, N starts a new one and R reviews it.
 
 ## Statistics
 
@@ -87,19 +110,6 @@ would have been better. Review one game, or a batch to see accuracy across your 
 
 Stockfish (about 80 MB) is downloaded from its official release the first time, and checked against a known
 fingerprint before it runs. Accuracy uses the formulas Lichess publishes, so it differs from chess.com's number.
-
-## Made for playing
-
-- **Your games are tabs.** Each shows its position, your opponent and your time, and lights up when it's your move.
-  Do puzzles while your opponent thinks: the game keeps running. When it's your move and you're elsewhere, Windows
-  notifies you.
-- **Nothing gets in the way.** In a live game Rook holds back alerts about daily games and closes its own panels. Back
-  does nothing, and reloading takes two presses.
-- **Pages are ready before you ask.** On the PC Rook was built on, the new-game page shows in about 10 ms instead of
-  1.3 seconds.
-- **Everything grows with the window.** Text, clocks and menus keep their proportions on a big screen. Drag the board's
-  bottom right corner to make it smaller; double-click the corner for full size.
-- **One key to the next game.** After a game, N starts a new one and R reviews it.
 
 ## Fair play
 
@@ -164,20 +174,18 @@ installed until you press it, and never during a live game.
 | Garnet | Wine red, plain and quiet | Garnet | Key |
 | OLED | None: true black, only the board is lit | Club | Key |
 
-
 | Board | Looks like | What a move does |
 | --- | --- | --- |
-| Tide | Blue water | Sends rings over the surface |
-| Dusk | Copper fading into plum | Makes the colours sway |
-| Graphite | Dark metal under a lamp | The light follows the piece |
-| Facet | Cut green stone | A glint runs from square to square |
-| Aurora | Northern lights | A fold runs through them |
-| Blossom | Pink into violet | A soft ring opens |
+| Tide | Blue water | One wide, soft light spreads outward |
+| Dusk | Copper fading into plum | The sky around it warms |
+| Graphite | Dark metal under a lamp | The lamp follows the piece |
+| Facet | Cut green stone | The stones near it catch the light |
+| Aurora | Northern lights | The green drifts toward it |
+| Blossom | Pink into violet | A soft light opens |
 | Ember | Coals, dark at the top | The square glows and cools |
-| Glass | Clear blue glass | Light sweeps over it |
-| Velvet | Purple cloth | Gold runs along the seams |
-| Grid | Neon tubes | The lines flare outward |
-
+| Glass | Clear blue glass | One soft reflection crosses it |
+| Velvet | Purple cloth | The cushions near it catch a gold light |
+| Grid | Neon tubes | The lines around it light up |
 
 There are nine plain boards as well, chess.com's own among them. Rook follows Windows' setting for reduced motion.
 
