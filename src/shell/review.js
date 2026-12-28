@@ -69,7 +69,7 @@ function drawReview(rv, root) {
     <div class="rv-board"><div class="evalbar"><i></i><b></b></div><div class="bd"><div class="men"></div><svg class="arrow" viewBox="0 0 8 8"></svg></div></div>
     <div class="rv-side">
       <header class="page-head"><h1>${g.result === 'win' ? 'Won' : g.result === 'draw' ? 'Drew' : 'Lost'} against ${esc(g.opp.name)}</h1><button class="op" data-do="close" title="Close" aria-label="Close">${icons.x}</button></header>
-      <p class="aside">${esc(g.opening || '')}${g.opening ? ' · ' : ''}${formatTc(g.timeControl)} · ${new Date(g.end * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+      <p class="aside">${[esc(g.opening || ''), g.timeControl && formatTc(g.timeControl), new Date(g.end * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')}</p>
       <table class="versus"><thead><tr><td>You</td><th></th><td>${esc(g.opp.name)}</td></tr></thead><tbody>
         <tr class="big"><td>${me.accuracy?.toFixed(1) ?? '–'}</td><th>Accuracy</th><td>${them.accuracy?.toFixed(1) ?? '–'}</td></tr>
         ${row('Best moves', 'best')}${row('Inaccuracies', 'inaccuracy')}${row('Mistakes', 'mistake')}${row('Blunders', 'blunder')}</tbody></table>
@@ -92,14 +92,26 @@ function drawReview(rv, root) {
   list.innerHTML = (off ? '<span class="no">1</span><span></span>' : '') + r.moves.map((m, i) => `${(i + off) % 2 ? '' : `<span class="no">${(i + off) / 2 + 1}</span>`}<button data-ply="${i + 1}" class="${m.mark}">${esc(m.san)}${MARKS[m.mark][0] ? `<em>${MARKS[m.mark][0]}</em>` : ''}</button>`).join('');
 
   const bd = $('.bd', root);
-  const look = boardLook();
-  const still = boardLook().c;
-  bd.style.background = `repeating-conic-gradient(${still[1]} 0 25%, ${still[0]} 0 50%) 0 0 / 25% 25%`;
-  rv.living = RookBoards.mount(bd, shaderOf(state.settings.board), { motion: motionOn(), look });
+  let worn = null, set = state.settings.pieces;
+  /** The board as it's chosen now. Also called when you change the theme with the review open. */
+  const dress = () => {
+    if (!bd.isConnected || rv.film) return; // the film dresses itself, and calls this when it ends
+    const look = boardLook(), motion = motionOn(), now = JSON.stringify([look, motion, state.settings.pieces]);
+    if (now === worn) return;
+    worn = now;
+    inkOn(bd);
+    bd.style.setProperty('--mark', look.fx.color || look.light); // the last move in the board's own light, as on chess.com
+    bd.style.background = `repeating-conic-gradient(${look.c[1]} 0 25%, ${look.c[0]} 0 50%) 0 0 / 25% 25%`;
+    const first = !rv.living;
+    if (first) rv.living = RookBoards.mount(bd, 'flat', { motion, look }); else { rv.living.setMotion(motion); rv.living.setLook(look); }
+    if (set !== state.settings.pieces) { set = state.settings.pieces; for (const el of $('.men', root).children) el.src = pieceImg((el.dataset.p === el.dataset.p.toUpperCase() ? 'w' : 'b') + el.dataset.p.toLowerCase()); }
+  };
+  rv.dress = state.dress = dress;
+  dress();
 
   const slip = (m, k) => ['blunder', 'mistake'].includes(m.mark) && ((k + off) % 2 === 0) === (g.color === 'white'); // yours
   root.onclick = (e) => {
-    if (rv.film) return rv.film.end();
+    if (rv.film) return rv.film.leave();
     const b = e.target.closest('[data-ply], [data-do]');
     if (!b) return;
     if (b.dataset.ply) return goPly(rv, root, Number(b.dataset.ply));
@@ -127,7 +139,7 @@ function menOf(fen) {
 }
 
 const SLIDE = 150; // ms until a piece is there, as in pages.css
-function goPly(rv, root, to, slide = SLIDE) {
+function goPly(rv, root, to) {
   const { data: r, game: g } = rv;
   const step = Math.max(0, Math.min(r.moves.length, to));
   const forward = step === rv.ply + 1;
@@ -164,12 +176,13 @@ function goPly(rv, root, to, slide = SLIDE) {
   for (const el of men.children) { const [x, y] = place(Number(el.dataset.sq)); el.style.transform = `translate(${x * 100}%, ${y * 100}%)`; }
 
   const men8 = new Map([...menOf(fen)].map(([sq, p]) => [String(place(sq)), (p === p.toUpperCase() ? 'w' : 'b') + p.toLowerCase()])); // by place on the screen
+  rv.living?.men([...men8].map(([at, man]) => { const [x, y] = at.split(',').map(Number); return { man, src: `https://images.chesscomfiles.com/chess-themes/pieces/${set}/150/${man}.png`, x: x + .5, y: y + .5 }; }));
   for (const old of root.querySelectorAll('.sq')) old.remove();
   if (m) {
     for (const s of [m.uci.slice(0, 2), m.uci.slice(2, 4)]) {
       const [x, y] = place(index(s));
       const q = document.createElement('i');
-      q.className = `sq ${m.mark}`;
+      q.className = `sq ${m.mark}${motionOn() ? ' lit' : ''}`;
       q.style.cssText = `left:${x * 12.5}%;top:${y * 12.5}%`;
       men.before(q);
     }
@@ -178,9 +191,9 @@ function goPly(rv, root, to, slide = SLIDE) {
     const look = boardLook();
     const before = menOf(r.moves[step - 2]?.fen ?? r.start), to = index(m.uci.slice(2, 4)), gone = m.san.includes('x') ? before.get(to) ?? (m.fen.split(' ')[1] === 'w' ? 'P' : 'p') : null; // a pawn that passed by stood beside it
     const face = (p) => `https://images.chesscomfiles.com/chess-themes/pieces/${set}/150/${p === p.toUpperCase() ? 'w' : 'b'}${p.toLowerCase()}.png`;
-    rv.living?.land(x + 0.5, y + 0.5, { still: !forward, from: [fx + 0.5, fy + 0.5], took: gone && { src: face(gone) }, src: face(before.get(index(m.uci.slice(0, 2))) ?? 'P'), sliding: motionOn(),
+    rv.living?.land(x + 0.5, y + 0.5, { still: !forward, from: [fx + 0.5, fy + 0.5], took: gone && { src: face(gone), at: before.get(to) ? null : [x + 0.5, fy + 0.5] }, src: face(before.get(index(m.uci.slice(0, 2))) ?? 'P'), sliding: motionOn(), el: [...men.children].find((e) => e.className !== 'gone' && Number(e.dataset.sq) === to),
       man: men8.get(`${x},${y}`), reach: look.fx.reach === 'dots' ? RookBoards.sees(men8.get(`${x},${y}`), x, y, men8, !rv.flipped) : null });
-    clearTimeout(rv.arrives); rv.arrives = setTimeout(() => { for (const el of men.querySelectorAll('.gone')) el.remove(); rv.living?.hit(); }, slide);
+    clearTimeout(rv.arrives); rv.arrives = setTimeout(() => { for (const el of men.querySelectorAll('.gone')) el.remove(); rv.living?.hit(); }, SLIDE);
   } else rv.living?.clear();
   const king = m && /[+#]/.test(m.san) && [...menOf(m.fen)].find(([, p]) => p === (m.fen.split(' ')[1] === 'w' ? 'K' : 'k'));
   rv.living?.check(king ? place(king[0]).map((v) => v + 0.5) : null, Boolean(m?.san.includes('#')), false, king ? RookBoards.checkers(...place(king[0]), men8, !rv.flipped) : null);
@@ -229,68 +242,130 @@ function arrow([x1, y1], [x2, y2]) {
 
 // ---------------------------------------------------------------- the game as a film
 
-// The board here is Rook's own, so unlike chess.com's it may move: a camera follows the game, leans, and is pushed a
-// little by what lands. Each move's length depends on what happens in it. With reduced motion the camera stays still.
-const FLIGHT = 340; // ms a piece is in the air
-function playFilm(rv, root) {
-  const { data: r } = rv, bd = $('.bd', root), men = $('.men', root), moving = motionOn();
+// It plays on this very board, with the lights down and a camera that leans over it (reel.js). Whoever wants to can have it in a 3D scene
+// that looks like this board from above, in the room of the theme (stage.js, rooms.js).
+const MARKED = { blunder: { sign: '??', color: '#d8432f' }, mistake: { sign: '?', color: '#e8833a' } };
+const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+/** Every move as a film needs it: squares as [column, row] from the top left, and what else changes on the board. */
+function script(rv) {
+  const { data: r } = rv, at = (sq) => { const s = rv.flipped ? 63 - sq : sq; return [s % 8, Math.floor(s / 8)]; }, index = (n) => (8 - Number(n[1])) * 8 + n.charCodeAt(0) - 97;
+  const man = (p) => (p === p.toUpperCase() ? 'w' : 'b') + p.toLowerCase(), place = (fen) => new Map([...menOf(fen)].map(([sq, p]) => [String(at(sq)), man(p)]));
+  const mine = (i) => ((i + blackFirst(r)) % 2 === 0) === (rv.game.color === 'white');
+  return r.moves.map((m, i) => {
+    const was = menOf(r.moves[i - 1]?.fen ?? r.start), is = menOf(m.fen), a = index(m.uci.slice(0, 2)), b = index(m.uci.slice(2, 4)), who = man(was.get(a) ?? is.get(b)), men = place(m.fen);
+    const gone = m.san.includes('x') ? (was.has(b) ? b : Math.floor(a / 8) * 8 + (b % 8)) : null; // a pawn that passed by stood beside it
+    const rook = m.san.startsWith('O-O') ? [...is].find(([sq, p]) => p.toLowerCase() === 'r' && !was.has(sq) && sq !== b)?.[0] : null, corner = rook == null ? null : Math.floor(b / 8) * 8 + (b % 8 > 3 ? 7 : 0);
+    const king = /[+#]/.test(m.san) ? at([...is].find(([, p]) => p === (m.fen.split(' ')[1] === 'w' ? 'K' : 'k'))[0]) : null;
+    const rows = new Float32Array(8), to = at(b);
+    for (const [x, y] of RookBoards.sees(men.get(String(to)), ...to, men, !rv.flipped)) rows[y] += 2 ** x;
+    return { n: i, from: at(a), to, man: who, becomes: man(is.get(b)), took: gone === null ? null : { at: at(gone), worth: WORTH[was.get(gone)?.toLowerCase()] ?? 1 }, also: rook == null ? null : { from: at(corner), to: at(rook) },
+      check: king, by: king ? RookBoards.checkers(...king, men, !rv.flipped) : [], mate: m.san.includes('#'), reach: rows, slip: Boolean(MARKED[m.mark]),
+      badge: MARKED[m.mark] ?? (m.mark === 'best' && mine(i) && (m.san.includes('x') || king) ? { sign: 'star' } : null) };
+  });
+}
+
+/** A theme's room for the stage: its board, and the colour in which things happen there. */
+function roomOf(id = state.settings.theme) {
+  const yours = id === state.settings.theme, t = state.themes.find((x) => x.id === id), look = yours ? boardLook() : boardLook(t.board, t.look, id), fx = yours ? fxNow() : t.fx;
+  return { id: state.settings.mine.find((m) => m.id === id)?.base ?? id, board: { id: yours ? state.settings.board : t.board, c: look.c, light: look.light, own: look.own }, tone: fx.tone === 'piece' ? 'piece' : (fx.color ?? null) };
+}
+/** From the room you're in through all the others; the last one is black, for the mate. */
+const TOUR = ['carbon', 'midnight', 'sakura', 'aurora', 'ember', 'glacier', 'royal', 'dusk', 'forest', 'neon', 'garnet', 'oled', 'noir'];
+const roomsFrom = (now) => { const i = TOUR.indexOf(now), round = [...TOUR.slice(i + 1), ...TOUR.slice(0, Math.max(0, i))]; return round.filter((id) => id !== 'noir').concat(now === 'noir' ? [] : 'noir'); };
+const TURNS = [2, 4, 6, 8, 11, 14, 18, 20, 22, 25, 28, 30]; // the moves of the opera game that lead into the next room
+
+/** A film to look at when there is no review yet: Morphy at the opera, Paris 1858 (opera.js). In 3D it goes through every room. */
+function openSample() {
+  openPage('review', (root) => {
+    const rv = { url: null, from: null, game: OPERA.game, data: OPERA.data, ply: 0, flipped: false, board: null, living: null, off: null, film: null };
+    drawReview(rv, root);
+    playFilm(rv, root, () => closePage(), true);
+    return () => { rv.film?.end(); rv.living?.destroy(); };
+  });
+}
+
+/** A film is lit like Cinema, in your own colour if you chose one. The camera is the film's. */
+const filmFx = (fx) => ({ ...state.looks.effects.sets.find((s) => s.id === 'cinema').fx, ...(fx.color && { tone: fx.tone, color: fx.color }), lightAmt: 1.2, captureAmt: 1.15, fly: 'glide', flyAmt: 1, speed: 1, camera: 'off', turn: 'off', move: fx.move, surface: fx.surface });
+/** The smoke of a film on the board: grey, with a breath of the board's own light. */
+function moodOf({ light }) {
+  const c = [1, 3, 5].map((i) => parseInt(light.slice(i, i + 2), 16) / 255), top = Math.max(...c, .01), grey = c.reduce((a, v) => a + v, 0) / 3 / top;
+  const tint = c.map((v) => .22 * v / top / Math.max(.35, grey) + .78);
+  return { dark: tint.map((v, i) => [.022, .022, .028][i] * v), pale: tint.map((v, i) => [.225, .224, .252][i] * v) };
+}
+
+async function playFilm(rv, root, done = null, tour = false) {
+  const { data: r } = rv, flat = state.settings.film !== 'rooms';
   if (rv.film || !r.moves.length) return;
   if (rv.ply >= r.moves.length) goPly(rv, root, 0);
-  root.classList.add('film');
-  const card = document.createElement('p');
+  const canvas = document.createElement('canvas'), card = document.createElement('p'), moves = script(rv), calm = !motionOn(), first = roomOf();
+  canvas.className = 'film-stage';
   card.className = 'film-line';
-  root.append(card);
-  // where the camera is, where it goes, and how fast: x and y in squares from the middle, zoom, lean in degrees
-  const REST = { x: 0, y: 0, z: 1, a: 0 }, cam = { ...REST }, want = { ...REST }, pace = { x: 0, y: 0, z: 0, a: 0 };
-  let raf = 0, timer = 0, then = performance.now(), held = false, next = 0, over = false, shown = null;
-  const look = (now) => {
-    const dt = Math.min(.04, (now - then) / 1000);
-    then = now;
-    for (const k in cam) { pace[k] += ((want[k] - cam[k]) * 16 - pace[k] * 7.6) * dt; cam[k] += pace[k] * dt; }
-    const s = 12.5; // a square, in % of the board
-    bd.style.transform = `scale(${cam.z.toFixed(4)}) rotate(${cam.a.toFixed(3)}deg) translate(${(-cam.x * s).toFixed(3)}%, ${(-cam.y * s).toFixed(3)}%)`;
-    raf = requestAnimationFrame(look);
-  };
-  /** Where to look for a move that lands on x, y (in squares from the middle), and how close. */
-  const aim = (x, y, z, i) => { const room = (z - 1) * 3.2 + .35; Object.assign(want, { x: Math.max(-room, Math.min(room, x)), y: Math.max(-room, Math.min(room, y)), z, a: [-3.4, 2.6, -1.8, 3.6, -2.6, 1.6][i % 6] * (.55 + (z - 1) * 1.3) }); };
-  const step = () => {
-    if (held) return;
-    if (rv.ply >= r.moves.length) { over = true; Object.assign(want, REST); timer = setTimeout(end, moving ? 1700 : 600); return; }
-    const i = rv.ply, m = r.moves[i], place = (n) => { const c = n.charCodeAt(0) - 97, w = 8 - Number(n[1]); return rv.flipped ? [7 - c, 7 - w] : [c, w]; };
-    const [fx, fy] = place(m.uci.slice(0, 2)), [x, y] = place(m.uci.slice(2, 4));
-    const mate = m.san.includes('#'), check = m.san.includes('+'), takes = m.san.includes('x'), big = ['blunder', 'mistake'].includes(m.mark);
-    const close = mate ? 1.62 : check ? 1.42 : takes ? 1.32 : big ? 1.28 : 1.12;
-    if (moving) aim(x - 3.5, y - 3.5, close, i);
-    goPly(rv, root, i + 1, moving ? FLIGHT : 0);
-    const el = [...men.children].find((e) => !e.classList.contains('gone') && Number(e.dataset.sq) === (rv.flipped ? 63 - (y * 8 + x) : y * 8 + x));
-    if (moving && el) {
-      const at = (a, b, more = '') => `translate(${a * 100}%, ${b * 100}%)${more}`, lean = Math.max(-1, Math.min(1, x - fx || (y - fy) * .5)) * 9;
-      el.classList.add('flying');
-      const fly = el.animate([{ transform: at(fx, fy), easing: 'cubic-bezier(.3,0,.6,1)' }, { transform: at(fx + (x - fx) * .55, fy + (y - fy) * .55, ` scale(1.26) rotate(${lean}deg)`), offset: .5, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: at(x, y) }], { duration: FLIGHT });
-      shown = fly;
-      fly.onfinish = fly.oncancel = () => { el.classList.remove('flying'); if (!over && fly.playState === 'finished') { pace.z -= takes || check || mate ? .85 : .32; pace.a += (i % 2 ? 1 : -1) * (takes || check ? 9 : 3); } };
-    }
-    const no = Math.floor((i + blackFirst(r)) / 2) + 1, white = (i + blackFirst(r)) % 2 === 0;
-    card.innerHTML = `<b>${no}${white ? '.' : '…'} ${esc(m.san)}</b>${big ? `<span class="${m.mark}">${MARKS[m.mark][1]}</span>` : ''}`;
-    next = mate ? 4200 : check ? 1750 : big ? 1650 : takes ? 1400 : i < 8 ? 720 : 1050;
-    timer = setTimeout(step, next);
-  };
+  let stage = null, held = false, over = false, leaving = false, lastClose = -9;
+  const rooms = roomsFrom(first.id), others = rooms.map((id) => () => (id === first.id ? first : roomOf(id)));
+  if (tour) TURNS.slice(-rooms.length).forEach((n, i) => { moves[n].room = others[i + Math.max(0, rooms.length - TURNS.length)](); });
+  let at = -1; const round = [...others, () => first], another = async () => { if (!stage) return; at = (at + 1) % round.length; const next = round[at](); await stage.prepare(next).catch(() => {}); if (!over) stage.enter(next); };
   const keys = (e) => { // before the review's own keys, and before Esc closes the page
     if (e.ctrlKey || e.altKey || e.metaKey) return;
-    if (e.key === ' ') rv.film.hold(); else if (e.key === 'Escape' || e.key.toLowerCase() === 'p') end(); else if (/^(Arrow|Home|End)/.test(e.key)) { end(); return; } else return;
+    if (e.key === ' ') rv.film.hold(); else if (e.key.toLowerCase() === 'r' && !flat) another(); else if (e.key === 'Escape' || e.key.toLowerCase() === 'p') leave(); else if (/^(Arrow|Home|End)/.test(e.key)) { end(); return; } else return;
     e.preventDefault(); e.stopImmediatePropagation();
   };
   const end = () => {
-    if (!rv.film) return;
+    if (over) return;
+    over = true;
     removeEventListener('keydown', keys, true);
-    rv.film = null; over = true;
-    clearTimeout(timer); cancelAnimationFrame(raf); shown?.cancel();
-    card.remove();
-    root.classList.remove('film', 'held');
-    bd.style.transform = '';
+    rv.film = null;
+    stage?.destroy();
+    canvas.remove(); card.remove();
+    root.classList.remove('film', 'flat', 'dark');
+    rv.living?.setVisible(true);
+    rv.dress?.();
+    done?.();
   };
-  rv.film = { end, hold: () => { held = !held; root.classList.toggle('held', held); clearTimeout(timer); if (!held) timer = setTimeout(step, 250); } };
+  /** The lights come back on, and the board goes back to its place. */
+  const leave = () => {
+    if (!flat || !stage || leaving) return end();
+    leaving = true; card.innerHTML = '';
+    if (held) rv.film.hold();
+    stage.close(); setTimeout(end, 1700);
+  };
+  rv.film = { end, leave, hold: () => { held = !held; card.classList.toggle('held', held); stage?.pause(held); }, get stage() { return stage; } };
   addEventListener('keydown', keys, true);
-  if (moving) raf = requestAnimationFrame(look);
-  timer = setTimeout(step, 900);
+  root.classList.add('film'); root.classList.toggle('flat', flat);
+  if (flat) document.body.append(card); else root.append(canvas, card);
+  rv.living?.setVisible(false);
+  const slow = setTimeout(() => { if (!flat) card.innerHTML = '<em>Setting the stage…</em>'; }, 600); // only the first time takes this long
+  try {
+    const set = state.settings.pieces === 'site' ? 'neo' : state.settings.pieces, face = (m) => `https://images.chesscomfiles.com/chess-themes/pieces/${set}/300/${m}.png`;
+    const men = new Map([...menOf(r.moves[rv.ply - 1]?.fen ?? r.start)].map(([sq, p]) => { const s = rv.flipped ? 63 - sq : sq; return [`${s % 8},${Math.floor(s / 8)}`, (p === p.toUpperCase() ? 'w' : 'b') + p.toLowerCase()]; }));
+    if (over) return;
+    const filmed = () => { const look = boardLook(), fx = look.fx; return { id: 'flat', look: { ...look, fx: filmFx(fx) } }; };
+    const made = flat ? await (await import('./reel.js')).openReel(document.body, { onclick: leave, script: moves.slice(rv.ply), before: moves[rv.ply - 1], home: $('.bd', root).getBoundingClientRect(), men, calm, face, tones: RookBoards.TONES, board: filmed(), ink: RookBoards.inkOf(boardLook().c[1], pieceImg('bk')), mood: moodOf(boardLook()) })
+      : await (await import('./stage.js')).openStage(canvas, { men, calm, tones: RookBoards.TONES, room: first, surface: RookBoards.surface, face });
+    if (over) return made.destroy();
+    if (tour && !flat) await Promise.all(moves.map((m) => m.room && made.prepare(m.room).catch(() => {})));
+    if (over) return made.destroy();
+    stage = made; card.innerHTML = flat ? '' : '<em>R for another room, Space to pause</em>'; root.classList.add('dark');
+  } catch (err) { console.error(err); end(); return toast('The film can’t play on this PC'); } finally { clearTimeout(slow); }
+
+  if (flat) return stage.run({ onmove: (m) => goPly(rv, root, m.n + 1), done: () => leaving || leave() });
+
+  /** A close-up before a move that decides something, but not one after another. */
+  const deserves = (m) => !calm && m.n - lastClose >= 5 && (m.mate || (m.took && m.took.worth >= 5 && !'kp'.includes(m.man[1])) || (m.check && 'qr'.includes(m.man[1])) || (m.took && m.check));
+  const step = () => {
+    if (over || leaving) return;
+    if (rv.ply >= moves.length) { stage.overview(); if (flat) return stage.later(calm ? .8 : 2.2, () => leaving || leave()); stage.later(calm ? .8 : 1.6, stage.close); return stage.later(calm ? 1.2 : 2.4, end); }
+    const m = moves[rv.ply], close = !flat && deserves(m) ? (m.mate ? 1.55 : 1.25) : 0;
+    const go = () => {
+      const x = r.moves[m.n], no = Math.floor((m.n + blackFirst(r)) / 2) + 1, white = (m.n + blackFirst(r)) % 2 === 0;
+      const turns = m.check && !moves[m.n + 1]?.mate, hold = flat ? (m.mate ? 9 : m.check ? 1.15 : m.took ? .92 : m.slip ? .75 : m.n < 8 ? .30 : .52) : m.mate ? 9 : turns ? 2.05 : m.took ? 1.05 : m.slip ? 1.35 : m.n < 8 ? .42 : .62;
+      const long = stage.play(m, { hold, turns }) ?? 0;
+      goPly(rv, root, m.n + 1);
+      if (!flat) card.innerHTML = `<b>${no}${white ? '.' : '…'} ${esc(x.san)}</b>${m.slip ? `<span class="${x.mark}">${MARKS[x.mark][1]}</span>` : ''}`;
+      if (m.mate) stage.later(long + .1, () => stage.finale(m, () => leaving || leave())); else stage.later(long + hold, step);
+    };
+    if (close) { lastClose = m.n; card.innerHTML = ''; stage.closeUp(m, close); stage.later(close + .12, go); } else go();
+  };
+  stage.begin();
+  stage.later(calm ? .5 : flat ? 1.5 : 1.7, step);
 }

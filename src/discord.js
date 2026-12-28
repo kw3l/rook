@@ -4,7 +4,7 @@ const net = require('node:net');
 const { REPO } = require('./updates');
 
 // The application Discord shows, from discord.com/developers. It's a public number. Without one there's no switch.
-const APP_ID = process.env.ROOK_DISCORD_ID || '';
+const APP_ID = process.env.ROOK_DISCORD_ID || '1587225907725078831';
 const PIPE = process.env.ROOK_DISCORD_PIPE || '\\\\?\\pipe\\discord-ipc-';
 const RETRY = 30e3; // Discord isn't open
 const GAP = 4500; // it takes five changes in twenty seconds

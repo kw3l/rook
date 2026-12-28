@@ -192,7 +192,7 @@ body.live #update { display: none; }
 .sw.ic svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
 .sw.own { background: var(--face); }
 .sw.own::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, #0000 calc(50% - .5px), #ffffff30 calc(50% - .5px) calc(50% + .5px), #0000 calc(50% + .5px)); }
-.sw.pc { background: #7d8a78; } .sw.pc.own { background: var(--face); }
+.sw.pc { background: var(--dark, #64635f); } .five .pick > span { font-size: 11px; } .sw.pc.own { background: var(--face); }
 .sw.pc img { position: absolute; inset: 4%; width: 92%; height: 92%; }
 .clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; }
 .face { height: 44px; border-radius: 4px; }
@@ -373,8 +373,9 @@ body.live #update { display: none; }
 .chips button:hover { color: var(--ink); background: #ffffff12; } .chips button[aria-pressed="true"] { color: var(--rk-lit-ink); background: var(--accent); box-shadow: none; font-weight: 580; }
 .fx-row { padding: 14px 0 6px; border-bottom: 1px solid var(--line); } .fx-row > p { margin: 0 0 8px; font-size: 13px; font-weight: 520; color: var(--ink); } .fx-row .chips { margin-bottom: 6px; } .knob[hidden] { display: none; }
 .wells.tint { grid-template-columns: 1fr 1fr; align-items: start; } .wells.tint .plain { height: 34px; } .caption.tight { margin: -2px 0 6px 28px; font-size: 12px; line-height: 16px; }
-#fx-sets > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; } .fx-row > p.caption { margin: 4px 0 8px; font-size: 12px; line-height: 16px; font-weight: 440; color: var(--sub); }
-#fx-reset { margin: 12px 0 6px; } #fx-reset[hidden] { display: none; } [data-leaf="clock"] .row-toggle { margin-top: 8px; }
+#fx-own, #fx-sets > :last-child:nth-child(3n + 2) { grid-column: 1 / -1; } #fx-sets > :last-child:nth-child(3n) { grid-column: 2 / -1; } /* the theme's own takes the first row */ .fx-row > p.caption { margin: 4px 0 8px; font-size: 12px; line-height: 16px; font-weight: 440; color: var(--sub); }
+[data-leaf="clock"] .row-toggle { margin-top: 8px; }
+#fx-film { margin: 8px 0 6px; } body.live #fx-film { display: none; }
 .fold-in[data-off] > :not(.off) { display: none; } .fold-in:not([data-off]) > .off { display: none; } .off { margin: 4px 0 0 !important; }
 
 /* one part of the look: its name, what's chosen, and the choices when it's open */
@@ -385,7 +386,6 @@ body.live #update { display: none; }
 .fold summary:hover :is(em, svg) { color: var(--ink); } .fold summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 4px; }
 .fold-in { padding: 4px 2px 16px; } .fold-in .caption { margin: 12px 0; }
 
-#fx-reset { margin: 12px 0 8px; }
 /* chess.com's buttons */
 .ticks { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; } .ticks .row-toggle, #parts > .row-toggle { height: 32px; }
 .ticks .row-toggle > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

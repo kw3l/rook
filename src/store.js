@@ -14,7 +14,9 @@ const DEFAULTS = {
   effects: true, // on any board
   fx: null, // and the ones used on every theme, when you want that (effects.js); a theme's own changes are in `edits`
   fxShared: false,
+  lit: false, // saved effects have been given the lamp (looks.js)
   fxLive: true, // also in live games against people
+  film: 'board', // a review's film, on your own flat board (reel.js). 'rooms' is the 3D one of 0.9 (stage.js), no longer offered
   fitBoard: true,
   boardSize: 1, // the share of the room it has, set by dragging its corner
   motion: true,
@@ -31,6 +33,8 @@ const DEFAULTS = {
   flashOnTurn: true,
   blockAds: true,
   checkUpdates: true,
+  count: true, // one anonymous tick a day, so its maker sees how many people use Rook (count.js)
+  counted: [], // the days and months this copy was counted already
   discord: false, // what you're doing, on your Discord profile
   startPage: 'https://www.chess.com/play',
   zoom: 1,

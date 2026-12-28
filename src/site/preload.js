@@ -41,7 +41,7 @@ function start() {
     }
     if (look.size && document.body?.style.getPropertyPriority('--modifiedBoardWidth')) document.body.style.removeProperty('--modifiedBoardWidth'); // the sheet has it now
     if (['clock', 'clockTick', 'clockLow'].some((k) => was[k] !== look[k])) for (const [host, c] of clocks) unmount(host, c);
-    if (look.board) living?.board.setLook(lookNow());
+    if (look.board) living?.redress();
     living?.board.setMotion(boardMotion());
     scan();
     if (JSON.stringify(was.board?.fx) !== JSON.stringify(look.board?.fx)) showAgain();
@@ -199,6 +199,8 @@ function start() {
     return `#${[0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, '0'); }).join('')}`;
   }
   let marks = null; // that colour, once a move has been marked
+  let pressedAt = -1e6;
+  for (const type of ['pointerdown', 'pointerup']) addEventListener(type, () => { pressedAt = performance.now(); }, true); // marks and premoves are drawn on release
   const lookNow = () => (look.board.light ? look.board : { ...look.board, light: marks ?? '#f0a800' });
 
   /** Shows the last move once more, so you see on your own board what you just changed. Not while you're playing someone. */
@@ -211,6 +213,7 @@ function start() {
   function dropBoard() {
     living.watch.disconnect();
     living.board.destroy();
+    living.host.style.removeProperty('--rk-black');
     living = null;
   }
 
@@ -236,12 +239,26 @@ function start() {
     /** Where every piece is now; also learns their pictures. */
     const muster = () => {
       men = new Map();
+      const stood = [];
       for (const e of host.querySelectorAll('.piece')) {
         const cls = String(e.className), man = manOf(cls), sq = square(cls)?.[0];
         if (!man || !sq) continue;
         men.set(sq, man);
         if (!faces.has(man)) { const src = /url\("([^"]+)"\)/.exec(getComputedStyle(e).backgroundImage)?.[1]; if (src) { faces.set(man, src); globalThis.RookBoards.warm(src); } }
+        if (faces.has(man) && !/\bdragging\b/.test(cls)) stood.push({ man, src: faces.get(man), x: at(sq)[0], y: at(sq)[1] });
       }
+      board.men(stood);
+    };
+    /** Another look: other pieces, or squares that ask for another ink on the black ones. */
+    const redress = () => {
+      faces.clear();
+      board.setLook(lookNow());
+      muster();
+      ink();
+    };
+    const ink = () => {
+      const [, src] = [...faces].find(([man]) => man[0] === 'b') ?? [];
+      if (src && look.board.c) host.style.setProperty('--rk-black', globalThis.RookBoards.inkOf(look.board.c[1], src) || 'brightness(1)'); else host.style.removeProperty('--rk-black');
     };
     /** The piece a move took: what stood on its square, or the pawn beside it when a pawn passed by. */
     const takenBy = (man, was, to) => {
@@ -262,6 +279,7 @@ function start() {
     };
     const covers = (sq) => { const now = standing(), [x, y] = at(sq).map(Math.floor), man = now.get(`${x},${y}`); return man ? globalThis.RookBoards.sees(man, x, y, now, !host.classList.contains('flipped')) : null; };
     const settle = () => {
+      for (const e of host.querySelectorAll('.highlight')) e.style.removeProperty('--rk-tone'); // the board's own from here
       const lit = new Set(squares('.highlight')), stand = new Set(squares('.piece'));
       const ends = [...lit].filter((s) => stand.has(s));
       const moved = [...shifts.values()].filter((m) => m.was !== m.sq);
@@ -275,7 +293,8 @@ function start() {
       board.setMotion(boardMotion());
       if (!look.board.light && lit.size) { const c = marker(host); if (c !== marks) { marks = c; board.setLook(lookNow()); } }
       const mover = forward && moved.find((m) => m.sq === marked), taken = mover && mover.man && !king ? takenBy(mover.man, mover.was, marked) : null;
-      const move = { from: from && at(from), took: taken && { src: faces.get(taken) }, src: mover ? faces.get(mover.man) : null, man: marked && standing().get(at(marked).map(Math.floor).join()),
+      const now = marked && standing().get(at(marked).map(Math.floor).join()), rose = mover && men.get(mover.was)?.[1] === 'p' && now && now[1] !== 'p' && men.get(mover.was); // a pawn that got to the other side
+      const move = { from: from && at(from), took: taken && { src: faces.get(taken), at: mover.man[1] === 'p' && men.get(marked)?.[0] !== taken[0] ? at(`square-${square(marked)[1]}${square(mover.was)[2]}`) : null }, src: mover ? faces.get(rose || mover.man) : null, becomes: rose ? faces.get(now) : null, el: mover?.el, man: now,
         reach: marked && look.board.fx?.reach === 'dots' && isOver() ? covers(marked) : null }; // never while a game is on
       const sliding = () => mover && mover.el.isConnected && !mover.el.classList.contains('dragging') && mover.el.style.transform !== '';
       if (marked) board.land(...at(marked), { ...move, still: !forward, sliding: Boolean(sliding()) }); else board.clear();
@@ -294,23 +313,46 @@ function start() {
       const by = king && look.board.fx?.check === 'beam' ? globalThis.RookBoards.checkers(...at(king).map(Math.floor), standing(), !host.classList.contains('flipped')) : null;
       board.check(king ? at(king) : null, san.includes('#'), afresh, by);
     };
+    /** The last move's squares light up with the piece instead of all at once: where it left first, then where it lands. A square you click lights at once. */
+    const kindle = (marks) => {
+      if (!boardMotion() || !onScreen || (!shifts.size && performance.now() - pressedAt < 90)) return;
+      const stand = new Set(squares('.piece'));
+      for (const e of marks) {
+        const lands = stand.has(square(String(e.className))?.[0]);
+        e.animate({ filter: ['opacity(0)', 'opacity(1)'] }, { duration: lands ? 220 : 180, delay: lands && shifts.size ? 90 : 0, easing: 'ease-out', fill: 'backwards' });
+      }
+    };
+    /** With light by piece, the square of a piece you pick up is lit in that piece's colour, as its move will be. */
+    const tint = (marks) => {
+      if (look.board.fx?.tone !== 'piece') return;
+      for (const e of marks) { const man = men.get(square(String(e.className))?.[0]); if (man) e.style.setProperty('--rk-tone', globalThis.RookBoards.TONES[man[1]]); }
+    };
     const watch = new MutationObserver((list) => {
-      let turned = false;
+      let turned = false, picked = false;
+      const lit = new Set();
       for (const m of list) {
+        if (m.type === 'childList') { for (const e of m.addedNodes) if (e.classList?.contains('highlight')) lit.add(e); continue; }
         if (m.target === host) { turned = true; continue; }
         const now = m.target.className;
+        if (typeof now === 'string' && /\bhighlight\b/.test(now) && square(now)?.[0] !== square(m.oldValue)?.[0]) lit.add(m.target);
         if (typeof now !== 'string' || !/\bpiece\b/.test(now)) continue;
-        const [a, b] = [square(m.oldValue), square(now)];
+        const [a, b] = [square(m.oldValue), square(now)], had = /\bdragging\b/.test(m.oldValue), has = /\bdragging\b/.test(now);
+        if (has && !had && b) board.hold(...at(b[0]), { man: manOf(now), follows: true }); else if (had && !has) board.drop();
+        if (has !== had) picked = true;
         if (a && b && a[0] !== b[0]) shifts.set(m.target, { was: shifts.get(m.target)?.was ?? a[0], sq: b[0], king: /\b[wb]k\b/.test(now), man: manOf(now), el: m.target });
       }
+      if (lit.size) { tint(lit); kindle(lit); }
       if (shifts.size) { clearTimeout(timer); timer = setTimeout(settle, 20); } // once the highlights have caught up
-      else if (turned && marked) { board.land(...at(marked), { still: true, from: from && at(from), man: standing().get(at(marked).map(Math.floor).join()) }); attention(true); }
+      else if (picked) muster(); // no light on the place of a piece that's in your hand
+      if (!shifts.size && turned) muster();
+      if (!shifts.size && turned && marked) { board.land(...at(marked), { still: true, from: from && at(from), man: standing().get(at(marked).map(Math.floor).join()) }); attention(true); }
     });
-    watch.observe(host, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
+    watch.observe(host, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
     muster();
+    ink();
     if (squares('.highlight').length) settle();
     board.setVisible(onScreen);
-    living = { board, host, watch, attention, again: () => { if (again) board.land(...at(again.sq), { ...again, from: again.was && at(again.was) }); attention(true); } };
+    living = { board, host, watch, attention, redress, again: () => { if (again) board.land(...at(again.sq), { ...again, from: again.was && at(again.was) }); attention(true); } };
     attention();
   }
 

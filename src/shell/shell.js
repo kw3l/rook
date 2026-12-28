@@ -258,10 +258,11 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const motionOn = () => Boolean(state.settings.motion) && !calm.matches;
 
 function renderLook() {
-  const { clocks, living, boards, pieces } = state.looks;
+  const { clocks, boards, pieces } = state.looks;
   const pick = (key, id, name, inner) => `<button class="pick" data-key="${key}" data-id="${id}" title="${esc(name)}">${inner}<span>${esc(name)}</span></button>`;
-  $('#look-board').innerHTML = boards.map((b) => pick('board', b.id, b.name, `<i class="sw live"><canvas width="224" height="168" data-live="${b.id}"></canvas></i>`)).join('');
-  $('#look-living').innerHTML = living.map((b) => pick('board', b.id, b.name, `<i class="sw live"><canvas width="300" height="222" data-live="${b.id}"></canvas></i>`)).join('');
+  const swatch = (b) => pick('board', b.id, b.name, `<i class="sw live"><canvas width="300" height="222" data-live="${b.id}"></canvas></i>`);
+  $('#look-themed').innerHTML = boards.filter((b) => b.themed).map(swatch).join('');
+  $('#look-board').innerHTML = boards.filter((b) => !b.themed).map(swatch).join('');
   $('#look-icons').innerHTML = state.looks.icons.map((s) => pick('icons', s.id, s.name, `<i class="sw ic ${s.samples ? '' : 'own'}">${s.samples?.join('') ?? ''}</i>`)).join('');
   $('#look-pieces').innerHTML = pieces.map((p) => pick('pieces', p.id, p.name, `<i class="sw sq pc ${p.img ? '' : 'own'}">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : ''}</i>`)).join('');
   $('#look-clock').innerHTML = clocks.map((c) => pick('clock', c.id, c.name, `<i class="face" data-face="${c.id}">${c.id === 'site' ? '<em>4:06</em>' : ''}</i>`)).join('');
@@ -340,14 +341,19 @@ function syncParts() {
 
 /** The chosen board's colours; chess.com's own when that's what you picked. */
 const CHESSCOM = { c: ['#ebecd0', '#739552'], light: '#f0a800' };
-/** How RookBoards draws it: a surface of its own, or plain squares. */
-const shaderOf = (id) => (state.looks.living.some((b) => b.id === id) ? id : 'flat');
-const NO_FX = { move: 0, trail: 'off', land: 'off', capture: 'off', check: 'off', mate: 'off', turn: 'off', tone: 'one', reach: 'off' };
+const NO_FX = { trail: 'off', land: 'off', capture: 'off', check: 'off', mate: 'off', turn: 'off', tone: 'one', reach: 'off', tiles: 'off', fly: 'off', camera: 'off', depth: 'off' };
 /** A board in the colours of a theme and with its effects; `own` are colours chosen for it. */
 const boardLook = (id = state.settings.board, own = state.settings.edits?.[state.settings.theme]?.board, theme = state.settings.theme) => {
-  const b = [...state.looks.living, ...state.looks.boards].find((x) => x.id === id);
+  const b = state.looks.boards.find((x) => x.id === id);
   return { ...(b?.c ? b : CHESSCOM), ...(own?.id === id && b?.c ? { c: own.c, light: own.light, own: true } : {}), fx: { ...fxNow(theme), ...(state.settings.effects ? {} : NO_FX) } };
 };
+
+/** Black pieces on this element in the ink that shows on the board in use, as looks.js does on chess.com. */
+function inkOn(el) {
+  const ink = RookBoards.inkOf(boardLook().c[1], pieceImg('bk'));
+  el.classList.toggle('inked', Boolean(ink));
+  el.style.setProperty('--rk-black', ink);
+}
 
 function syncLook() {
   for (const b of document.querySelectorAll('.pick')) b.setAttribute('aria-pressed', String(state.settings[b.dataset.key] === b.dataset.id));
@@ -355,9 +361,12 @@ function syncLook() {
   for (const b of document.querySelectorAll('[data-theme-id]')) b.setAttribute('aria-pressed', String(b.dataset.themeId === state.settings.theme));
   $('[data-fold="icons"] em').textContent = state.looks.icons.find((x) => x.id === state.settings.icons)?.name ?? '';
   for (const b of document.querySelectorAll('[data-tick]')) b.setAttribute('aria-pressed', String(b.dataset.tick === state.settings.clockTick));
-  document.documentElement.style.setProperty('--square', boardLook().c[1]);
+  const { c } = boardLook();
+  document.documentElement.style.setProperty('--square', RookBoards.night(c[1]) ? c[0] : c[1]); // black pieces have to show on the tabs' small boards
+  document.documentElement.style.setProperty('--dark', c[1]);
   syncParts();
   syncStudio();
+  state.dress?.(); // a review that's open
 }
 
 // The samples hold still. The one you point at, or reach with the keyboard, shows what it does.
@@ -381,7 +390,7 @@ function showClock(face) {
 /** A sample in the panel: a theme's card shows that theme's own board colours. */
 const lookOf = (canvas) => { const t = state.themes.find((x) => x.id === canvas.dataset.of); return t ? boardLook(canvas.dataset.live, t.look, t.id) : boardLook(canvas.dataset.live); };
 function drawBoards() {
-  for (const c of document.querySelectorAll('[data-live]')) RookBoards.sample(shaderOf(c.dataset.live), c, lookOf(c));
+  for (const c of document.querySelectorAll('[data-live]')) RookBoards.sample('flat', c, lookOf(c));
 }
 function showBoard(canvas) {
   if (!motionOn()) return;
@@ -389,7 +398,7 @@ function showBoard(canvas) {
   const t0 = performance.now(), ms = RookBoards.feltFor(lookOf(canvas).fx);
   const step = (now) => {
     const age = Math.max(0, now - t0) / 1000;
-    RookBoards.sample(shaderOf(canvas.dataset.live), canvas, lookOf(canvas), age * 1000 < ms ? age : null);
+    RookBoards.sample('flat', canvas, lookOf(canvas), age * 1000 < ms ? age : null);
     if (age * 1000 < ms) canvas._frame = requestAnimationFrame(step);
   };
   canvas._frame = requestAnimationFrame(step);

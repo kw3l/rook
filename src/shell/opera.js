@@ -1,0 +1,40 @@
+// Paul Morphy against the Duke of Brunswick and Count Isouard, Paris 1858: the sample film. Marked by Rook's own review (Stockfish 19).
+const OPERA = (() => {
+  const moves = [ // move, squares, position after it | mark, score for White, mate in, winning chance lost, what was better
+    ["e4","e2e4","rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1","best",30,null,0.4,"","e2e4"],
+    ["e5","e7e5","rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2","best",28,null,0,"","e7e5"],
+    ["Nf3","g1f3","rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2","best",26,null,0.2,"","g1f3"],
+    ["d6","d7d6","rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3","good",59,null,3.0,"Nc6 Bb5 Nf6 O-O Nxe4 Re1","b8c6"],
+    ["d4","d2d4","rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3","best",75,null,0,"","d2d4"],
+    ["Bg4","c8g4","rn1qkbnr/ppp2ppp/3p4/4p3/3PP1b1/5N2/PPP2PPP/RNBQKB1R w KQkq - 1 4","good",96,null,1.9,"exd4 Nxd4 Nc6 Nc3 Be7 Bf4","e5d4"],
+    ["dxe5","d4e5","rn1qkbnr/ppp2ppp/3p4/4P3/4P1b1/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 4","good",101,null,0,"Be3 Nc6 d5 Nce7 c4 g6","c1e3"],
+    ["Bxf3","g4f3","rn1qkbnr/ppp2ppp/3p4/4P3/4P3/5b2/PPP2PPP/RNBQKB1R w KQkq - 0 5","inaccuracy",186,null,7.3,"Nc6 exd6 Bxd6 h3 Bh5 Nc3","b8c6"],
+    ["Qxf3","d1f3","rn1qkbnr/ppp2ppp/3p4/4P3/4P3/5Q2/PPP2PPP/RNB1KB1R b KQkq - 0 5","best",188,null,0,"","d1f3"],
+    ["dxe5","d6e5","rn1qkbnr/ppp2ppp/8/4p3/4P3/5Q2/PPP2PPP/RNB1KB1R w KQkq - 0 6","best",188,null,0,"","d6e5"],
+    ["Bc4","f1c4","rn1qkbnr/ppp2ppp/8/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R b KQkq - 1 6","good",131,null,4.8,"Qb3 Nd7 Be3 Bc5 Bxc5 Nxc5","f3b3"],
+    ["Nf6","g8f6","rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R w KQkq - 2 7","mistake",288,null,12.4,"Qf6 Qb3 Nd7 Qxb7 Rb8 Qa6","d8f6"],
+    ["Qb3","f3b3","rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/1Q6/PPP2PPP/RNB1K2R b KQkq - 3 7","best",296,null,0,"","f3b3"],
+    ["Qe7","d8e7","rn2kb1r/ppp1qppp/5n2/4p3/2B1P3/1Q6/PPP2PPP/RNB1K2R w KQkq - 4 8","good",317,null,1.4,"Bc5 Bxf7+ Ke7 Bd5 Nbd7 O-O","f8c5"],
+    ["Nc3","b1c3","rn2kb1r/ppp1qppp/5n2/4p3/2B1P3/1QN5/PPP2PPP/R1B1K2R b KQkq - 5 8","good",296,null,1.4,"Qxb7 Qb4+ Qxb4 Bxb4+ Bd2 a5","b3b7"],
+    ["c6","c7c6","rn2kb1r/pp2qppp/2p2n2/4p3/2B1P3/1QN5/PPP2PPP/R1B1K2R w KQkq - 0 9","best",316,null,1.4,"","c7c6"],
+    ["Bg5","c1g5","rn2kb1r/pp2qppp/2p2n2/4p1B1/2B1P3/1QN5/PPP2PPP/R3K2R b KQkq - 1 9","best",263,null,3.7,"","c1g5"],
+    ["b5","b7b5","rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10","mistake",525,null,14.9,"Kd8 O-O-O+ Kc7 Bxf7 Nbd7 a4","e8d8"],
+    ["Nxb5","c3b5","rn2kb1r/p3qppp/2p2n2/1N2p1B1/2B1P3/1Q6/PPP2PPP/R3K2R b KQkq - 0 10","best",539,null,0,"","c3b5"],
+    ["cxb5","c6b5","rn2kb1r/p3qppp/5n2/1p2p1B1/2B1P3/1Q6/PPP2PPP/R3K2R w KQkq - 0 11","inaccuracy",741,null,6.0,"Qb4+ Qxb4 Bxb4+ c3 cxb5 Bxb5+","e7b4"],
+    ["Bxb5+","c4b5","rn2kb1r/p3qppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/R3K2R b KQkq - 0 11","best",741,null,0,"","c4b5"],
+    ["Nbd7","b8d7","r3kb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/R3K2R w KQkq - 1 12","good",795,null,1.0,"Kd8 O-O-O+ Kc7 Rd3 Qb4 Qxf7+","e8d8"],
+    ["O-O-O","e1c1","r3kb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R b kq - 2 12","best",773,null,0.4,"","e1c1"],
+    ["Rd8","a8d8","3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13","good",859,null,1.4,"Qc5 Bxf6 gxf6 Bxd7+ Ke7 Kb1","e7c5"],
+    ["Rxd7","d1d7","3rkb1r/p2Rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2K4R b k - 0 13","best",845,null,0.2,"","d1d7"],
+    ["Rxd7","d8d7","4kb1r/p2rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2K4R w k - 0 14","good",878,null,0.5,"Nxd7 Bxe7 Bxe7 Qa4 O-O Bxd7","f6d7"],
+    ["Rd1","h1d1","4kb1r/p2rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4 b k - 1 14","best",879,null,0,"","h1d1"],
+    ["Qe6","e7e6","4kb1r/p2r1ppp/4qn2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 2 15","good",1012,null,1.3,"Qd6 Bxd7+ Nxd7 Qb7 Qxd1+ Kxd1","e7d6"],
+    ["Bxd7+","b5d7","4kb1r/p2B1ppp/4qn2/4p1B1/4P3/1Q6/PPP2PPP/2KR4 b k - 0 15","best",416,null,15.3,"","b5d7"],
+    ["Nxd7","f6d7","4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16","best",null,2,15.3,"","f6d7"],
+    ["Qb8+","b3b8","1Q2kb1r/p2n1ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 b k - 1 16","best",null,1,0,"","b3b8"],
+    ["Nxb8","d7b8","1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17","best",null,1,0,"","d7b8"],
+    ["Rd8#","d1d8","1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17","best",null,0.5,0,"","d1d8"],
+  ].map(([san, uci, fen, mark, cp, mate, lost, better, bestUci]) => ({ san, uci, fen, mark, cp, mate, lost, bestLine: better ? better.split(' ') : [], bestUci }));
+  const chances = [53.1, 52.8, 52.6, 52.4, 55.4, 56.9, 58.7, 59.2, 66.5, 66.6, 66.6, 61.8, 74.3, 74.8, 76.3, 74.8, 76.2, 72.5, 87.4, 87.9, 93.9, 93.9, 94.9, 94.5, 95.9, 95.7, 96.2, 96.2, 97.5, 82.2, 97.5, 97.5, 97.5, 97.5];
+  return { game: { color: 'white', result: 'win', opp: { name: 'the Duke of Brunswick' }, opening: 'Philidor Defense', timeControl: '', end: Date.UTC(1858, 10, 2) / 1000, url: null }, data: { start: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves, chances, white: { accuracy: 98.7, best: 14, inaccuracy: 0, mistake: 0, blunder: 0 }, black: { accuracy: 81.8, best: 5, inaccuracy: 2, mistake: 2, blunder: 0 } } };
+})();

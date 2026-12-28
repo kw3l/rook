@@ -18,6 +18,7 @@ const { dailyGames } = require('./daily');
 const { AD_PATTERNS } = require('./blocklist');
 const { createStats } = require('./stats');
 const { createUpdates, REPO } = require('./updates');
+const { createCount } = require('./count');
 const { createDiscord, available: discordReady } = require('./discord');
 const browserLogin = require('./browser-login');
 const firefoxLogin = require('./firefox-login');
@@ -774,6 +775,13 @@ const updates = createUpdates({
   openRelease: releasePage,
 });
 
+const usage = createCount({
+  enabled: () => store.get('count') && app.isPackaged && !process.env.ROOK_PROFILE, // not when it's run from its source or tested
+  inUse: () => Boolean(win && !win.isDestroyed() && win.isVisible() && !win.isMinimized()) && !inGame(),
+  last: () => [store.get('counted') ?? []].flat(),
+  save: (counted) => store.set({ counted }),
+});
+
 // ---------------------------------------------------------------- account (sign in with browser)
 
 let signedIn = null;
@@ -1009,7 +1017,7 @@ app.whenReady().then(() => {
   session.defaultSession.webRequest.onBeforeRequest({ urls: AD_PATTERNS }, (_d, cb) => cb({ cancel: Boolean(store.get('blockAds')) }));
 
   // Clock faces and living boards, ready before each page's own preload runs.
-  for (const f of ['clock.js', 'boards.js', 'pick.js']) session.defaultSession.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'site', f) });
+  for (const f of ['clock.js', 'light.js', 'motion.js', 'boards.js', 'pick.js']) session.defaultSession.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'site', f) });
 
   firefoxLogin.tidy();
   store.set(looks.repair(store.all()));
@@ -1019,6 +1027,7 @@ app.whenReady().then(() => {
 
   setInterval(refreshDaily, 60e3);
   updates.start();
+  usage.start();
   discord.start();
 
   // Warm the stats cache in the background so the panel opens instantly.

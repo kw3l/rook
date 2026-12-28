@@ -64,12 +64,12 @@
       <label class="row-toggle"><input type="checkbox" data-look="effects"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Effects on the board</span></label>
       <div id="fx">
         <button class="demo" id="demo" title="Play it again" aria-label="Preview. Play it again"><div class="demo-in"></div></button>
-        <div id="fx-sets" class="chips three"></div>
+        <div id="fx-sets" class="chips three"><button id="fx-own"></button></div>
+        <div class="fx-row"><p>A game as a film</p><button class="plain" id="fx-film">Watch a famous one</button></div>
         <div id="fx-rows"></div>
         <p class="group">All of them</p>
         <div class="wells tint"><button class="well" data-well="fx" aria-expanded="false"><i></i><span>Colour</span></button><button class="plain" id="fx-plain">The board’s own</button></div>
-        <label class="knob"><span>Speed</span><input type="range" data-slide="fx.speed" min="50" max="200" step="5"><output></output></label><div data-for="surface"><p class="group">This board’s surface</p><label class="knob"><span>Gradient</span><input type="range" data-slide="fx.surface" min="0" max="200" step="5"><output></output></label><label class="knob"><span>Movement</span><input type="range" data-slide="fx.move" min="0" max="200" step="5"><output></output></label></div>
-        <button class="plain" id="fx-reset"></button>
+        <label class="knob"><span>Speed</span><input type="range" data-slide="fx.speed" min="50" max="200" step="5"><output></output></label>
         <label class="row-toggle"><input type="checkbox" data-look="fxShared"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Same effects on every theme</span></label><label class="row-toggle"><input type="checkbox" data-look="fxLive"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>In live games too</span></label>
         <p class="caption tight">A king in check isn’t marked while you play a person.</p>
       </div>
@@ -77,8 +77,8 @@
       </div>
 
       <div class="leaf" data-leaf="board" id="look-board-tab" role="tabpanel" aria-labelledby="tab-board">
-      <p class="group first">With a surface that moves</p><div id="look-living" class="swatches"></div>
-      <p class="group">Plain</p><div id="look-board" class="swatches"></div>
+      <p class="group first">The themes’ boards</p><div id="look-themed" class="swatches"></div>
+      <p class="group">More</p><div id="look-board" class="swatches"></div>
       <p class="group">Pieces</p><div id="look-pieces" class="swatches five"></div>
       </div>
 
@@ -131,6 +131,8 @@
         <label class="row-toggle"><input type="checkbox" name="blockAds"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Block ads and trackers</span></label>
         <label class="row-toggle"><input type="checkbox" name="minimizeToTray"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Keep running in the tray</span></label>
         <label class="row-toggle"><input type="checkbox" name="checkUpdates"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Look for updates</span></label>
+        <label class="row-toggle"><input type="checkbox" name="count"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Count me as a user</span></label>
+        <p class="caption tight">Once a day Rook fetches an empty file from GitHub, so its maker sees how many people use it. No name, no ID, nothing about your games.</p>
         <label class="row-toggle" id="discord" hidden><input type="checkbox" name="discord"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>Show on Discord what you’re doing</span></label>
         <p class="caption tight" id="discord-note" hidden>Friends see that you’re playing, solving or learning, never who against or how it’s going.</p>
 
@@ -168,11 +170,14 @@
     </section>
   </aside>
 
+  <script src="../site/light.js"></script>
+  <script src="../site/motion.js"></script>
   <script src="../site/boards.js"></script>
   <script src="../site/clock.js"></script>
   <script src="studio.js"></script>
   <script src="shell.js"></script>
   <script src="insights.js"></script>
+  <script src="opera.js"></script>
   <script src="review.js"></script>
 </body>
 </html>

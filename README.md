@@ -5,7 +5,7 @@
 # Rook
 
 **Chess.com, but yours.**<br>
-A Windows app for chess.com with themes, living boards, deep statistics and game reviews.
+A Windows app for chess.com with themes, board effects, deep statistics and game reviews.
 
 <a href="https://github.com/kw3l/rook/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/download-dark.png"><img src="docs/download-light.png" width="232" alt="Download for Windows"></picture></a>
 
@@ -33,7 +33,7 @@ Rook runs the real chess.com in a window of its own, so your account, games and 
 
 ## Themes
 
-Thirteen themes. Each is a dark room with one light in it, and brings the board, the clock and the effects that belong there.
+Thirteen themes. Each is one colour with one accent, for the page, the board, the clock and the light on your moves.
 One click changes all of it, in chess.com's pages and in Rook's own. One more gives you chess.com's own look back.
 
 ![Twelve of the themes on the same game](docs/themes.webp)
@@ -42,32 +42,34 @@ One click changes all of it, in chess.com's pages and in Rook's own. One more gi
 
 ## Boards that show the move
 
-Pieces leave a soft trail, captures fade or drift off as dust, a king in check lights up, and the room dims at checkmate.
-It works on every board, chess.com's own included, where the effects take the colour of that board's highlights.
+The boards are plain: two flat colours and nothing drawn on them. When a piece moves, it leaves a soft trail and lands in
+the theme's light, a captured one breaks or fades, a king in check lights up, and the room dims at checkmate. About a second
+later the board is still again.
 
-![Six of the living boards playing the same moves, each with its own effects](docs/boards.webp)
+![Six of the boards in the same position](docs/boards.webp)
 
-It's all light, shadow and the board's own squares. Everything fades in and out, also when the next move comes early.
-Eleven living boards also have a surface that answers each move with one slow breath of light.
+It works on every board, chess.com's own included, where the effects take the colour of that board's highlights. Everything
+fades in and out, also when the next move comes early.
 
 ![The Effects tab, with a small board that plays each effect as you choose it](docs/effects.webp)
 
-Pick one of seven sets, then change any part of it: the trail, the landing, captures, check, checkmate, whose turn it is and
-the last move. Each has its own styles and strength, and a small board plays your choice right away.
+Pick one of eight sets, then change any part of it: the piece you hold, the trail, the landing, captures, check, checkmate,
+whose turn it is and the last move. Each has its own styles and strength, and a small board plays your choice right away.
 
 A king in check isn't marked while you play a person, and one switch keeps live games free of effects altogether. Rook never
 moves or animates chess.com's pieces, so dragging is chess.com's own.
 
 ### Cinema
 
-<picture><source type="image/avif" srcset="docs/cinema.avif"><img src="docs/cinema.webp" width="960" alt="The end of Morphy's Opera Game played as a film: each piece lands in a flash of its own colour, sparks rise past the board's edge, a red beam runs to the king, and the board goes dark at checkmate"></picture>
+<picture><source type="image/avif" srcset="docs/cinema.avif"><img src="docs/cinema.webp" width="960" alt="The end of Anderssen's Immortal Game of 1851 played as a film on Rook's own board: a lamp follows the moves through a dark room, the white queen is taken and breaks into solid pieces, and at checkmate the king falls over in red light"></picture>
 
-For when soft light isn't enough. Each piece lands in a flash of its own colour, captures throw sparks past the board's
-edge, a beam runs from the checking piece to the king, and checkmate turns the board dark red. Choose the **Noir** theme,
-or the **Cinema** set on any board.
+The lights go down, and a lamp goes where the game goes. Every piece lands in its own colour and throws the shadows of the
+pieces around it. A captured piece breaks the way it was taken: a bishop cuts it in two, a rook drives it along the line, a
+queen leaves dust. Check puts a red light on the king, and checkmate leaves only that one on. Choose the **Noir** theme, or
+the **Cinema** set on any board.
 
-In a [review](#game-reviews), press **Film** and the game plays by itself, with a camera that follows the moves. The camera
-is only there: on chess.com's pages the board stays still.
+In a [review](#game-reviews), press **Film** and the game plays by itself on your own board, with smoke behind it and a camera
+that follows the moves. On chess.com's pages the camera only leans toward a move, and lets go the moment you press the mouse.
 
 ## Make it yours
 
@@ -99,11 +101,12 @@ stopwatch for each side.
   notifies you.
 - **Nothing gets in the way.** In a live game Rook holds back alerts about daily games and closes its own panels. Back
   does nothing, and reloading takes two presses.
-- **Pages are ready before you ask.** On the PC Rook was built on, the new-game page shows in about 10 ms instead of
-  1.3 seconds.
+- **Pages are ready before you ask.** Rook opens the new-game page out of sight. On the PC it was built on, it shows in about
+  0.2 seconds instead of 0.5.
 - **Everything grows with the window.** Text, clocks and menus keep their proportions on a big screen. Drag the board's
   bottom right corner to make it smaller; double-click the corner for full size.
 - **One key to the next game.** After a game, N starts a new one and R reviews it.
+- **On Discord, if you like.** Switch it on in Settings and your profile shows that you're playing in Rook, never who against.
 
 ## Statistics
 
@@ -171,39 +174,26 @@ installed until you press it, and never during a live game.
 </details>
 
 <details>
-<summary><b>The themes and living boards</b></summary>
+<summary><b>The themes and boards</b></summary>
 
-| Theme | The light | Board | Clock |
+| Theme | Colours | Board | Clock |
 | --- | --- | --- | --- |
-| Carbon | A white lamp over black metal | Graphite | Key |
-| Midnight | The moon over deep water | Tide | Line |
-| Evergreen | Daylight through pines | Facet | Dial |
-| Dusk | Copper on the horizon, under a plum sky | Dusk | Glow |
-| Aurora | Northern lights, green into violet | Aurora | Frame |
-| Sakura | Blossom at night | Blossom | Outline |
-| Ember | Coals in a dark room | Ember | Level |
-| Glacier | Cold light through ice | Glass | Seconds |
-| Royal | Violet velvet, gold thread | Velvet | Duo |
-| Neon | A city after rain | Grid | Frame |
-| Garnet | Wine red, plain and quiet | Garnet | Key |
-| Noir | A dark stage that every move lights | Noir | Glow |
-| OLED | None: true black, only the board is lit | Club | Key |
+| Carbon | Black and grey | Graphite | Key |
+| Midnight | Navy blue | Navy | Line |
+| Aurora | Cool teal | Lagoon | Frame |
+| Evergreen | Deep emerald | Emerald | Dial |
+| Dusk | Mauve, with a copper accent | Mauve | Glow |
+| Sakura | Soft pink | Blossom | Outline |
+| Ember | Burnt orange | Clay | Level |
+| Glacier | Pale ice blue | Ice | Seconds |
+| Royal | Violet, with a gold accent | Violet | Duo |
+| Neon | Indigo, with a hot pink accent | Indigo | Frame |
+| Garnet | Wine red | Garnet | Key |
+| Noir | Black and white, with one red | Noir | Glow |
+| OLED | True black | Green | Key |
 
-| Board | Looks like | What a move does |
-| --- | --- | --- |
-| Tide | Blue water | One wide, soft light spreads outward |
-| Dusk | Copper fading into plum | The sky around it warms |
-| Graphite | Dark metal under a lamp | The lamp follows the piece |
-| Facet | Cut green stone | The stones near it catch the light |
-| Aurora | Northern lights | The green drifts toward it |
-| Blossom | Pink into violet | A soft light opens |
-| Ember | Coals, dark at the top | The square glows and cools |
-| Glass | Clear blue glass | One soft reflection crosses it |
-| Velvet | Purple cloth | The cushions near it catch a gold light |
-| Grid | Neon tubes | The lines around it light up |
-| Noir | A dark stage | The lamp follows the piece |
-
-There are nine plain boards as well, chess.com's own among them. Rook follows Windows' setting for reduced motion.
+There are eight more boards, chess.com's own among them: Club, Sea, Slate, Mono, Walnut, Brick and Plum. You can also pick the two
+colours yourself. Rook follows Windows' setting for reduced motion.
 
 </details>
 
@@ -226,9 +216,18 @@ Settings → Account → Sign out signs out of Rook only.
 <details>
 <summary><b>Privacy</b></summary>
 
-Rook has no server, no account and no analytics. Settings, statistics and reviews stay on your PC in
+Rook has no server, no account and no tracking. Settings, statistics and reviews stay on your PC in
 `%APPDATA%\Rook`. It talks to chess.com, and to GitHub to look for updates and to
-download them and Stockfish. Common ads and trackers are blocked by default; you can switch that off in Settings.
+download them and Stockfish.
+
+On a day you use it, Rook also fetches one empty file from this repository, and once a month another. GitHub counts how
+often each was fetched, which shows how many people use Rook. There is no ID, no name and nothing about your games or
+your PC in it, and you can switch it off under Settings → App → Count me as a user.
+
+If you switch it on, Rook tells the Discord app on your PC what you're doing: playing, solving puzzles or learning, never who
+against or how it's going. It's off until you do, under Settings.
+
+Common ads and trackers are blocked by default; you can switch that off in Settings.
 
 To websites, Rook identifies itself as Chrome, the browser engine it runs on.
 
@@ -267,8 +266,9 @@ src/effects.js        the board's effects: styles, strengths and sets
 src/discord.js        what you're doing, on your Discord profile
 src/icons.js          icon sets
 src/parts.js          the parts of chess.com's pages you can hide
-src/site/             runs in chess.com's pages: clocks, boards and effects, game state
-src/shell/            Rook's own interface: top bar, panels, theme editor, statistics, reviews
+src/site/             runs in chess.com's pages: clocks, boards, game state; motion.js is what happens on a move, light.js lights it
+src/shell/            Rook's own interface: top bar, panels, theme editor, statistics, reviews; reel.js is the film
+src/count.js          counts how many people use Rook, without knowing who
 src/stats.js          chess.com's public API
 src/engine.js         downloads and runs Stockfish
 src/review.js         accuracy, mistakes and best moves
