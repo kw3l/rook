@@ -33,6 +33,7 @@ const LIVING = [
   { id: 'glass', name: 'Glass', c: ['#eaf1f6', '#83a7bf'], light: '#22b8ff' },
   { id: 'velvet', name: 'Velvet', c: ['#e8e3f0', '#7559a8'], light: '#ffc23d' },
   { id: 'grid', name: 'Grid', c: ['#d9dbf2', '#6a5fc0'], light: '#ff4fd0' },
+  { id: 'noir', name: 'Noir', c: ['#aca7ba', '#474653'], light: '#ff4f8b' },
 ];
 const BOARDS = [
   { id: 'site', name: 'Chess.com' },
@@ -76,7 +77,7 @@ function boardOf(s, theme) {
 
 /** How a board is drawn (site/boards.js): its own surface, plain squares, or only effects over chess.com's picture. */
 const shaderOf = (b) => (LIVING.some((l) => l.id === b.id) ? b.id : b.c ? 'flat' : 'clear');
-const NO_FX = { move: 0, trail: 'off', land: 'off', capture: 'off', check: 'off', mate: 'off', turn: 'off' };
+const NO_FX = { move: 0, trail: 'off', land: 'off', capture: 'off', check: 'off', mate: 'off', turn: 'off', tone: 'one', reach: 'off' };
 const OVER_SITE = { c: ['#eeeeee', '#888888'], light: null }; // the squares aren't drawn, and the page says what colour it marks moves in
 // The last move's squares, and any you click. Red ones (premoves, squares you mark) are left alone.
 const MARKED = `:is(wc-chess-board, chess-board) .highlight[style*="opacity: 0.5"]${NOT_RED}`;
@@ -88,8 +89,9 @@ function boardCss(b) {
 .coordinate-light { fill: ${dark} !important; } .coordinate-dark { fill: ${light} !important; }\n`;
 }
 
-// Rook's own layers on a board: both under the pieces.
-const LAYERS = `.rk-board, .rk-over { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }\n`;
+// Rook's own layers on a board. Two are under the pieces; sparks float over them, and may leave the board.
+const LAYERS = `.rk-board, .rk-over { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+.rk-sky { position: absolute; pointer-events: none; z-index: 5; }\n`;
 
 function pieceCss(id) {
   if (id === 'site' || !PIECES.some((p) => p.id === id)) return '';

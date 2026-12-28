@@ -342,7 +342,7 @@ function syncParts() {
 const CHESSCOM = { c: ['#ebecd0', '#739552'], light: '#f0a800' };
 /** How RookBoards draws it: a surface of its own, or plain squares. */
 const shaderOf = (id) => (state.looks.living.some((b) => b.id === id) ? id : 'flat');
-const NO_FX = { move: 0, trail: 'off', land: 'off', capture: 'off', check: 'off', mate: 'off', turn: 'off' };
+const NO_FX = { move: 0, trail: 'off', land: 'off', capture: 'off', check: 'off', mate: 'off', turn: 'off', tone: 'one', reach: 'off' };
 /** A board in the colours of a theme and with its effects; `own` are colours chosen for it. */
 const boardLook = (id = state.settings.board, own = state.settings.edits?.[state.settings.theme]?.board, theme = state.settings.theme) => {
   const b = [...state.looks.living, ...state.looks.boards].find((x) => x.id === id);
@@ -386,11 +386,11 @@ function drawBoards() {
 function showBoard(canvas) {
   if (!motionOn()) return;
   cancelAnimationFrame(canvas._frame);
-  const t0 = performance.now();
+  const t0 = performance.now(), ms = RookBoards.feltFor(lookOf(canvas).fx);
   const step = (now) => {
     const age = Math.max(0, now - t0) / 1000;
-    RookBoards.sample(shaderOf(canvas.dataset.live), canvas, lookOf(canvas), age * 1000 < RookBoards.LIVELY ? age : null);
-    if (age * 1000 < RookBoards.LIVELY) canvas._frame = requestAnimationFrame(step);
+    RookBoards.sample(shaderOf(canvas.dataset.live), canvas, lookOf(canvas), age * 1000 < ms ? age : null);
+    if (age * 1000 < ms) canvas._frame = requestAnimationFrame(step);
   };
   canvas._frame = requestAnimationFrame(step);
 }

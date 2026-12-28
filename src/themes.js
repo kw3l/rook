@@ -35,6 +35,8 @@ const THEMES = [
     light: [[58, 72, -2, 26, [.74, .15, 210], .38], [58, 76, 102, 70, [.64, .26, 342], .42]], cast: [.62, .20, 320] },
   { id: 'garnet', name: 'Garnet', note: 'Wine red, plain and quiet', board: 'garnet', clock: 'key', fx: 'quiet', tint: [.030, 14], lit: [.93, .022, 20],
     light: [[72, 66, 24, -18, [.56, .19, 18], .46], [50, 44, 96, 114, [.44, .13, 5], .24]], cast: [.52, .16, 18] },
+  { id: 'noir', name: 'Noir', note: 'A dark stage, every move lights it', board: 'noir', clock: 'glow', fx: 'cinema', tint: [.012, 300], lit: [.74, .19, 2],
+    light: [[70, 60, 50, -18, [.62, .06, 300], .30], [64, 46, 50, 118, [.50, .19, 5], .26]], cast: [.52, .10, 345] },
   { id: 'oled', name: 'OLED', note: 'True black, only the board is lit', board: 'vinyl', clock: 'key', fx: 'quiet', tint: [0, 0], lit: [.80, .125, 140],
     light: [[62, 58, 38, -14, [.80, .012, 250], .34], [60, 50, 96, 112, [.60, .012, 250], .2]], power: 0, cast: null, glow: 0, lightness: { 700: .18, 800: 0, 900: 0 } },
   { id: 'classic', name: 'Classic', note: 'chess.com as shipped', board: 'site', clock: 'site', fx: 'quiet', tint: [.004, 75], lit: [.63, .14, 134], ink: '#fff',

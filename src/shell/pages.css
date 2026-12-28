@@ -43,11 +43,12 @@
 .working { width: 340px; } .working p { margin: 0 0 12px; color: var(--soft); } .working p.aside { margin: 12px 0 0; }
 .working .meter > i { transition: width .2s linear; }
 .rv-board { --s: min(100cqh, 100cqw - 68px - clamp(300px, 36cqw, 420px)); display: flex; gap: 8px; align-self: center; justify-self: center; height: var(--s); }
-.bd { position: relative; width: var(--s); height: var(--s); border-radius: 3px; overflow: hidden; user-select: none; }
+.bd { position: relative; width: var(--s); height: var(--s); border-radius: 3px; user-select: none; }
+.rk-sky { position: absolute; pointer-events: none; z-index: 5; }
 .bd > :is(.rk-board, .rk-over) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .men { position: absolute; inset: 0; } .men img { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; }
 .men.slide img { transition: transform .16s cubic-bezier(.3,.7,.3,1); }
-.bd .sq { position: absolute; width: 12.5%; height: 12.5%; background: #ffd166; opacity: .42; } .bd .sq.blunder { background: #d8432f; opacity: .6; } .bd .sq.mistake { background: #e8833a; opacity: .55; } .bd .sq.inaccuracy { background: #e6c14a; opacity: .5; }
+.bd .sq { position: absolute; width: 12.5%; height: 12.5%; background: var(--rk-tone, #ffd166); opacity: .42; } .bd .sq.blunder { background: #d8432f; opacity: .6; } .bd .sq.mistake { background: #e8833a; opacity: .55; } .bd .sq.inaccuracy { background: #e6c14a; opacity: .5; }
 .arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .arrow path { stroke: #fff; stroke-width: .17; stroke-linecap: butt; } .arrow polygon { fill: #fff; stroke: none; }
 .arrow { opacity: .94; filter: drop-shadow(0 0 1px #000d) drop-shadow(0 1px 3px #0008); } /* white with a dark edge shows on every board */
 .evalbar { position: relative; flex: none; width: 32px; height: 100%; border-radius: 2px; overflow: hidden; background: #34373c; }
@@ -75,3 +76,13 @@
 .rv-keys { flex: none; display: flex; align-items: center; gap: 4px; padding-top: 12px; } .rv-keys .op svg { stroke: none; fill: currentColor; } .rv-keys [data-do="turning"] { margin-left: auto; } #page [data-do="close"] svg, #ins-close svg { stroke: none; fill: currentColor; }
 @container (max-width: 1080px) { .rv-keys { flex-wrap: wrap; } .rv-keys .key { flex: 1 0 auto; } .say { min-height: 48px; } }
 @container (max-height: 640px) { .chance { height: 56px; margin-top: 8px; } .moves { min-height: 44px; } }
+
+/* the game as a film: only the board, a camera on it, and the move */
+#page.review.film { grid-template-columns: 1fr; padding: 0; background: radial-gradient(70% 70% at 50% 46%, #15151a, #050506 78%); cursor: default; }
+.film > .rv-side, .film .evalbar, .film .arrow { display: none; }
+.film .rv-board { --s: min(82cqh, 82cqw); grid-area: 1 / 1; }
+.film .bd { will-change: transform; box-shadow: 0 30px 90px #000c; }
+.film .men.slide img { transition-duration: .3s; } .film .men img.flying { z-index: 4; filter: drop-shadow(0 14px 10px #0009); }
+.film-line { position: absolute; left: 32px; bottom: 26px; z-index: 8; margin: 0; display: flex; align-items: baseline; gap: 12px; pointer-events: none; text-shadow: 0 1px 12px #000, 0 0 2px #000; }
+.film-line b { font-size: 26px; font-weight: 580; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .film-line span { font-size: 14px; font-weight: 560; color: #f0a062; } .film-line .blunder { color: #ff7d6b; }
+.film.held .film-line::after { content: "Paused"; font-size: 14px; color: var(--sub); }

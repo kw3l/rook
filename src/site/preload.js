@@ -254,6 +254,13 @@ function start() {
     // piece -> where it was and is. chess.com can write a dragged piece's square several times, so only the net move counts.
     const shifts = new Map();
     const at = (sq) => { const [, f, r] = square(sq); return host.classList.contains('flipped') ? [8.5 - f, r - 0.5] : [f - 0.5, 8.5 - r]; };
+    /** Every piece by its place on the screen, for what a piece covers and who gives check. */
+    const standing = () => {
+      const now = new Map();
+      for (const e of host.querySelectorAll('.piece')) { const cls = String(e.className), man = manOf(cls), sq = square(cls)?.[0]; if (man && sq) now.set(at(sq).map(Math.floor).join(), man); }
+      return now;
+    };
+    const covers = (sq) => { const now = standing(), [x, y] = at(sq).map(Math.floor), man = now.get(`${x},${y}`); return man ? globalThis.RookBoards.sees(man, x, y, now, !host.classList.contains('flipped')) : null; };
     const settle = () => {
       const lit = new Set(squares('.highlight')), stand = new Set(squares('.piece'));
       const ends = [...lit].filter((s) => stand.has(s));
@@ -268,7 +275,8 @@ function start() {
       board.setMotion(boardMotion());
       if (!look.board.light && lit.size) { const c = marker(host); if (c !== marks) { marks = c; board.setLook(lookNow()); } }
       const mover = forward && moved.find((m) => m.sq === marked), taken = mover && mover.man && !king ? takenBy(mover.man, mover.was, marked) : null;
-      const move = { from: from && at(from), took: taken && { src: faces.get(taken) }, src: mover ? faces.get(mover.man) : null };
+      const move = { from: from && at(from), took: taken && { src: faces.get(taken) }, src: mover ? faces.get(mover.man) : null, man: marked && standing().get(at(marked).map(Math.floor).join()),
+        reach: marked && look.board.fx?.reach === 'dots' && isOver() ? covers(marked) : null }; // never while a game is on
       const sliding = () => mover && mover.el.isConnected && !mover.el.classList.contains('dragging') && mover.el.style.transform !== '';
       if (marked) board.land(...at(marked), { ...move, still: !forward, sliding: Boolean(sliding()) }); else board.clear();
       if (sliding()) { const wait = () => (sliding() ? requestAnimationFrame(wait) : board.hit()); requestAnimationFrame(wait); }
@@ -283,7 +291,8 @@ function start() {
       board.turn(on || null, Boolean(on) && lowOn(on));
       const { san, white } = shownPly();
       const king = /[+#]/.test(san) && !live() ? square(String(host.querySelector(`.piece.${white ? 'b' : 'w'}k`)?.className))?.[0] : null;
-      board.check(king ? at(king) : null, san.includes('#'), afresh);
+      const by = king && look.board.fx?.check === 'beam' ? globalThis.RookBoards.checkers(...at(king).map(Math.floor), standing(), !host.classList.contains('flipped')) : null;
+      board.check(king ? at(king) : null, san.includes('#'), afresh, by);
     };
     const watch = new MutationObserver((list) => {
       let turned = false;
@@ -295,7 +304,7 @@ function start() {
         if (a && b && a[0] !== b[0]) shifts.set(m.target, { was: shifts.get(m.target)?.was ?? a[0], sq: b[0], king: /\b[wb]k\b/.test(now), man: manOf(now), el: m.target });
       }
       if (shifts.size) { clearTimeout(timer); timer = setTimeout(settle, 20); } // once the highlights have caught up
-      else if (turned && marked) { board.land(...at(marked), { still: true, from: from && at(from) }); attention(); }
+      else if (turned && marked) { board.land(...at(marked), { still: true, from: from && at(from), man: standing().get(at(marked).map(Math.floor).join()) }); attention(true); }
     });
     watch.observe(host, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
     muster();

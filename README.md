@@ -33,12 +33,12 @@ Rook runs the real chess.com in a window of its own, so your account, games and 
 
 ## Themes
 
-Twelve themes. Each is a dark room with one light in it, and brings the board, the clock and the effects that belong there.
+Thirteen themes. Each is a dark room with one light in it, and brings the board, the clock and the effects that belong there.
 One click changes all of it, in chess.com's pages and in Rook's own. One more gives you chess.com's own look back.
 
-![The twelve themes on the same game](docs/themes.webp)
+![Twelve of the themes on the same game](docs/themes.webp)
 
-<div align="center"><sub>Carbon, Midnight, Aurora, Evergreen, Dusk, Sakura, Ember, Glacier, Royal, Neon, Garnet, and OLED in true black.</sub></div>
+<div align="center"><sub>Carbon, Midnight, Aurora, Evergreen, Dusk, Sakura, Ember, Glacier, Royal, Neon, Garnet, and OLED in true black. The thirteenth, Noir, is in the film below.</sub></div>
 
 ## Boards that show the move
 
@@ -47,16 +47,27 @@ It works on every board, chess.com's own included, where the effects take the co
 
 ![Six of the living boards playing the same moves, each with its own effects](docs/boards.webp)
 
-It's all light, shadow and the board's own squares. Everything fades in and out, also when the next move comes early, and
-nothing covers a piece. Ten living boards also have a surface that answers each move with one slow breath of light.
+It's all light, shadow and the board's own squares. Everything fades in and out, also when the next move comes early.
+Eleven living boards also have a surface that answers each move with one slow breath of light.
 
 ![The Effects tab, with a small board that plays each effect as you choose it](docs/effects.webp)
 
-Pick one of six sets, then change any part of it: the trail, the landing, captures, check, checkmate, whose turn it is and
+Pick one of seven sets, then change any part of it: the trail, the landing, captures, check, checkmate, whose turn it is and
 the last move. Each has its own styles and strength, and a small board plays your choice right away.
 
 A king in check isn't marked while you play a person, and one switch keeps live games free of effects altogether. Rook never
 moves or animates chess.com's pieces, so dragging is chess.com's own.
+
+### Cinema
+
+<picture><source type="image/avif" srcset="docs/cinema.avif"><img src="docs/cinema.webp" width="960" alt="The end of Morphy's Opera Game played as a film: each piece lands in a flash of its own colour, sparks rise past the board's edge, a red beam runs to the king, and the board goes dark at checkmate"></picture>
+
+For when soft light isn't enough. Each piece lands in a flash of its own colour, captures throw sparks past the board's
+edge, a beam runs from the checking piece to the king, and checkmate turns the board dark red. Choose the **Noir** theme,
+or the **Cinema** set on any board.
+
+In a [review](#game-reviews), press **Film** and the game plays by itself, with a camera that follows the moves. The camera
+is only there: on chess.com's pages the board stays still.
 
 ## Make it yours
 
@@ -106,14 +117,16 @@ and Black, results by opponent, game length and time of day, and the things that
 ![A game review with accuracy, a graph of the game and a better move](docs/review.webp)
 
 Stockfish reviews your finished games on your own PC: accuracy, mistakes and blunders, a graph of the game, and what
-would have been better. Review one game, or a batch to see accuracy across your statistics.
+would have been better. Review one game, or a batch to see accuracy across your statistics. **Film** plays the game back
+like a [short movie](#cinema).
 
 Stockfish (about 80 MB) is downloaded from its official release the first time, and checked against a known
 fingerprint before it runs. Accuracy uses the formulas Lichess publishes, so it differs from chess.com's number.
 
 ## Fair play
 
-- Rook gives no help during a game: no evaluation, hints or best moves.
+- Rook gives no help during a game: no evaluation, hints or best moves. The dots that show which squares a piece reaches
+  only appear in finished games and reviews.
 - Only finished games can be reviewed. While a live game against a person is open, all of Rook's reviews and
   full statistics are closed, and a running review stops. A live game page that Rook can't read counts as one.
 - Rook never makes a move or presses one of chess.com's buttons for you.
@@ -142,7 +155,8 @@ installed until you press it, and never during a live game.
 | Ctrl+1, Ctrl+2 to 9 | Browsing, then each game |
 | Ctrl+W | Close a finished game |
 | N, R | After a game: new game, review |
-| Space, C | In a review: your next mistake, copy the PGN |
+| Space, C, P | In a review: your next mistake, copy the PGN, play the film |
+| Space, Esc | In the film: pause, stop |
 | Esc | Close Rook's page or panel |
 | Alt+←, Alt+→ | Back, forward |
 | Ctrl+R | Reload |
@@ -172,6 +186,7 @@ installed until you press it, and never during a live game.
 | Royal | Violet velvet, gold thread | Velvet | Duo |
 | Neon | A city after rain | Grid | Frame |
 | Garnet | Wine red, plain and quiet | Garnet | Key |
+| Noir | A dark stage that every move lights | Noir | Glow |
 | OLED | None: true black, only the board is lit | Club | Key |
 
 | Board | Looks like | What a move does |
@@ -186,6 +201,7 @@ installed until you press it, and never during a live game.
 | Glass | Clear blue glass | One soft reflection crosses it |
 | Velvet | Purple cloth | The cushions near it catch a gold light |
 | Grid | Neon tubes | The lines around it light up |
+| Noir | A dark stage | The lamp follows the piece |
 
 There are nine plain boards as well, chess.com's own among them. Rook follows Windows' setting for reduced motion.
 

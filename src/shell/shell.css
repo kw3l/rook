@@ -373,6 +373,7 @@ body.live #update { display: none; }
 .chips button:hover { color: var(--ink); background: #ffffff12; } .chips button[aria-pressed="true"] { color: var(--rk-lit-ink); background: var(--accent); box-shadow: none; font-weight: 580; }
 .fx-row { padding: 14px 0 6px; border-bottom: 1px solid var(--line); } .fx-row > p { margin: 0 0 8px; font-size: 13px; font-weight: 520; color: var(--ink); } .fx-row .chips { margin-bottom: 6px; } .knob[hidden] { display: none; }
 .wells.tint { grid-template-columns: 1fr 1fr; align-items: start; } .wells.tint .plain { height: 34px; } .caption.tight { margin: -2px 0 6px 28px; font-size: 12px; line-height: 16px; }
+#fx-sets > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; } .fx-row > p.caption { margin: 4px 0 8px; font-size: 12px; line-height: 16px; font-weight: 440; color: var(--sub); }
 #fx-reset { margin: 12px 0 6px; } #fx-reset[hidden] { display: none; } [data-leaf="clock"] .row-toggle { margin-top: 8px; }
 .fold-in[data-off] > :not(.off) { display: none; } .fold-in:not([data-off]) > .off { display: none; } .off { margin: 4px 0 0 !important; }
 

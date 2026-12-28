@@ -2,19 +2,21 @@
 // A set is a choice for all of them at once: every theme brings one, and you change it from there. How they're drawn
 // is in site/boards.js; the last move's squares are chess.com's own, shaped here with a mask.
 const CHOICES = {
-  trail: { name: 'Trail', of: { glide: 'Glide', thread: 'Thread', blur: 'Blur', path: 'Path', line: 'Arrow', off: 'Off' } },
-  land: { name: 'Landing', of: { glow: 'Glow', shadow: 'Shadow', square: 'Square', off: 'Off' } },
-  capture: { name: 'Capture', of: { fade: 'Fade', dust: 'Dust', glow: 'Glow', off: 'Off' } },
-  check: { name: 'Check', of: { glow: 'Glow', square: 'Square', frame: 'Edge', off: 'Off' } },
-  mate: { name: 'Checkmate', of: { spotlight: 'Spotlight', dim: 'Dim', off: 'Off' } },
+  trail: { name: 'Trail', of: { glide: 'Glide', thread: 'Thread', blur: 'Blur', path: 'Path', line: 'Arrow', ember: 'Embers', off: 'Off' } },
+  land: { name: 'Landing', of: { glow: 'Glow', shadow: 'Shadow', square: 'Square', flare: 'Flare', off: 'Off' } },
+  capture: { name: 'Capture', of: { fade: 'Fade', dust: 'Dust', glow: 'Glow', burst: 'Burst', off: 'Off' } },
+  check: { name: 'Check', of: { glow: 'Glow', square: 'Square', frame: 'Edge', beam: 'Beam', off: 'Off' } },
+  mate: { name: 'Checkmate', of: { spotlight: 'Spotlight', dim: 'Dim', blaze: 'Blaze', off: 'Off' } },
   turn: { name: 'Whose turn', of: { line: 'Line', glow: 'Glow', off: 'Off' } },
   squares: { name: 'Last move', of: { fill: 'Filled', soft: 'Soft', frame: 'Edge' } },
+  tone: { name: 'Colour of the light', of: { one: 'One colour', piece: 'By piece' } },
+  reach: { name: 'Squares it now reaches', note: 'In finished games and reviews only, never while you play.', of: { dots: 'Dots', off: 'Off' } },
 };
 // How far each number may go. 1 is as designed.
 const RANGES = { trailAmt: [.2, 2], width: [.4, 2], stay: [0, 2], landAmt: [.2, 2], captureAmt: [.2, 2], checkAmt: [.2, 1.6], turnAmt: [.2, 2], squaresAmt: [.3, 1.6], speed: [.5, 2], surface: [0, 2], move: [0, 2] };
 // Styles that are gone, and what comes closest.
 const WAS = { trail: { comet: 'glide', steps: 'path', dots: 'thread', echo: 'blur' }, land: { ring: 'glow', focus: 'square', pulse: 'square' }, capture: { shatter: 'dust', sparks: 'dust', wave: 'glow' }, check: { rings: 'glow' }, squares: { corners: 'frame' } };
-const BASE = { trail: 'glide', land: 'glow', capture: 'fade', check: 'glow', mate: 'spotlight', turn: 'line', squares: 'fill', color: null, ...Object.fromEntries(Object.keys(RANGES).map((k) => [k, 1])), stay: 0 };
+const BASE = { trail: 'glide', land: 'glow', capture: 'fade', check: 'glow', mate: 'spotlight', turn: 'line', squares: 'fill', tone: 'one', reach: 'off', color: null, ...Object.fromEntries(Object.keys(RANGES).map((k) => [k, 1])), stay: 0 };
 
 const SETS = {
   quiet: { name: 'Quiet', trail: 'thread', trailAmt: .8, land: 'off', capture: 'fade', check: 'square', checkAmt: .8, mate: 'off', turn: 'line', turnAmt: .7, squares: 'fill', squaresAmt: .8 },
@@ -23,6 +25,7 @@ const SETS = {
   halo: { name: 'Halo', trail: 'glide', trailAmt: .8, width: 1.5, land: 'glow', capture: 'glow', check: 'glow', mate: 'spotlight', turn: 'glow', squares: 'soft' },
   path: { name: 'Path', trail: 'path', land: 'square', landAmt: .7, capture: 'fade', check: 'square', mate: 'dim', turn: 'line', squares: 'fill' },
   study: { name: 'Study', trail: 'line', stay: 1, land: 'off', capture: 'fade', check: 'frame', mate: 'dim', turn: 'line', squares: 'frame' },
+  cinema: { name: 'Cinema', trail: 'ember', land: 'flare', capture: 'burst', check: 'beam', mate: 'blaze', turn: 'line', turnAmt: .7, squares: 'soft', tone: 'piece', reach: 'dots' },
 };
 const setOf = (id) => { const { name: _name, ...set } = SETS[id] ?? SETS.glide; return { ...BASE, ...set }; };
 
@@ -58,9 +61,10 @@ const MASKS = { // the preview in shell.css has the same two
 };
 function squaresCss(fx, selector, color) {
   const strength = { fill: .5, soft: .55, frame: .85 }[fx.squares] * fx.squaresAmt;
+  if (fx.tone === 'piece') color = `var(--rk-tone, ${color || '#f5f682'})`; // set on the board with each move, in site/boards.js
   return `${selector} { ${color ? `background-color: ${color} !important; ` : ''}opacity: ${+Math.min(1, strength).toFixed(3)} !important;${MASKS[fx.squares] ? ` mask: ${MASKS[fx.squares]};` : ''} }\n`;
 }
 
-const summary = () => ({ choices: Object.entries(CHOICES).map(([id, c]) => ({ id, name: c.name, of: Object.entries(c.of) })), ranges: RANGES, sets: Object.entries(SETS).map(([id, s]) => ({ id, name: s.name, fx: setOf(id) })) });
+const summary = () => ({ choices: Object.entries(CHOICES).map(([id, c]) => ({ id, name: c.name, note: c.note, of: Object.entries(c.of) })), ranges: RANGES, sets: Object.entries(SETS).map(([id, s]) => ({ id, name: s.name, fx: setOf(id) })) });
 
 module.exports = { SETS, current, clean, moved, setOf, squaresCss, summary };
