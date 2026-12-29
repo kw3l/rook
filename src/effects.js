@@ -3,13 +3,14 @@
 // is in site/boards.js; the last move's squares are chess.com's own, shaped here with a mask.
 const CHOICES = {
   light: { name: 'Light', note: 'One lamp goes where the game goes, and the pieces throw their shadows away from it.', of: { follow: 'Follows the move', off: 'Off' } },
-  hold: { name: 'Picked-up piece', of: { gather: 'Lights down', glow: 'Glow', off: 'Off' } },
+  hold: { name: 'Light while you hold it', of: { gather: 'Lights down', glow: 'Glow', off: 'Off' } },
+  carry: { name: 'Piece in your hand', note: 'It hangs from the pointer and swings along, exactly where the pointer is.', of: { tilt: '3D', off: 'Flat' } },
   trail: { name: 'Trail', of: { glide: 'Glide', thread: 'Thread', blur: 'Blur', path: 'Path', line: 'Arrow', ember: 'Afterglow', off: 'Off' } },
   land: { name: 'Landing', of: { glow: 'Glow', shadow: 'Shadow', square: 'Square', flare: 'Flare', off: 'Off' } },
-  capture: { name: 'Capture', of: { fade: 'Fade', dust: 'Dust', glow: 'Glow', burst: 'Shatter', off: 'Off' } },
+  capture: { name: 'Capture', note: 'Each its own: a pawn pushes it over, a knight breaks it, a bishop cuts it, a rook drives it aside, a queen dissolves it.', of: { each: 'Each its own', cut: 'Cut', burst: 'Shatter', fall: 'Topple', melt: 'Dissolve', fade: 'Fade', off: 'Off' } },
   check: { name: 'Check', of: { glow: 'Glow', square: 'Square', frame: 'Edge', beam: 'Red light', off: 'Off' } },
-  mate: { name: 'Checkmate', of: { spotlight: 'Spotlight', dim: 'Dim', blaze: 'Last light', off: 'Off' } },
-  fly: { name: 'Moving piece in 3D', of: { flip: 'Flip', lift: 'Lift', off: 'Off' } },
+  mate: { name: 'Checkmate', of: { fall: 'The king falls', blaze: 'Lights out', spotlight: 'Spotlight', dim: 'Dim', off: 'Off' } },
+  fly: { name: 'Moving piece', note: 'Rook brings a piece to its square sooner than chess.com does. Off leaves it to chess.com.', of: { flip: '3D flip', lift: '3D lift', slide: 'Slide', off: 'Off' } },
   camera: { name: 'Camera', note: 'Goes to your move and back. It lets go the moment you press the mouse.', of: { push: 'Zoom in', lean: 'Tilt', off: 'Off' } },
   depth: { name: 'Pieces', of: { solid: 'In relief', off: 'Flat' } },
   tiles: { name: 'Squares in 3D', of: { tilt: 'Tilt', off: 'Off' } },
@@ -19,20 +20,20 @@ const CHOICES = {
   reach: { name: 'Squares it now reaches', note: 'In finished games and reviews only, never while you play.', of: { dots: 'Dots', off: 'Off' } },
 };
 // How far each number may go. 1 is as designed.
-const RANGES = { lightAmt: [.2, 1.6], holdAmt: [.2, 2], trailAmt: [.2, 2], width: [.4, 2], stay: [0, 2], landAmt: [.2, 2], captureAmt: [.2, 2], checkAmt: [.2, 1.6], tilesAmt: [.2, 2], flyAmt: [.2, 2], cameraAmt: [.2, 2], turnAmt: [.2, 2], squaresAmt: [.3, 1.6], speed: [.5, 2] };
+const RANGES = { lightAmt: [.2, 1.6], holdAmt: [.2, 2], trailAmt: [.2, 2], width: [.4, 2], stay: [0, 2], landAmt: [.2, 2], captureAmt: [.2, 2], checkAmt: [.2, 1.6], tilesAmt: [.2, 2], flyAmt: [.2, 2], carryAmt: [.2, 2], cameraAmt: [.2, 2], turnAmt: [.2, 2], squaresAmt: [.3, 1.6], speed: [.5, 2] };
 // Styles that are gone, and what comes closest.
-const WAS = { trail: { comet: 'glide', steps: 'path', dots: 'thread', echo: 'blur' }, land: { ring: 'glow', focus: 'square', pulse: 'square' }, capture: { shatter: 'dust', sparks: 'dust', wave: 'glow' }, check: { rings: 'glow' }, squares: { corners: 'frame' } };
-const BASE = { light: 'off', hold: 'off', trail: 'glide', land: 'glow', capture: 'fade', check: 'glow', mate: 'spotlight', turn: 'line', squares: 'fill', tone: 'one', reach: 'off', tiles: 'off', fly: 'off', camera: 'off', depth: 'off', color: null, ...Object.fromEntries(Object.keys(RANGES).map((k) => [k, 1])), stay: 0 };
+const WAS = { trail: { comet: 'glide', steps: 'path', dots: 'thread', echo: 'blur' }, land: { ring: 'glow', focus: 'square', pulse: 'square' }, capture: { shatter: 'burst', sparks: 'melt', wave: 'melt', dust: 'melt', glow: 'melt' }, check: { rings: 'glow' }, squares: { corners: 'frame' } };
+const BASE = { light: 'off', hold: 'off', trail: 'glide', land: 'glow', capture: 'fade', check: 'glow', mate: 'spotlight', turn: 'line', squares: 'fill', tone: 'one', reach: 'off', tiles: 'off', fly: 'off', carry: 'off', camera: 'off', depth: 'off', color: null, ...Object.fromEntries(Object.keys(RANGES).map((k) => [k, 1])), stay: 0 };
 
 const SETS = {
-  quiet: { name: 'Quiet', trail: 'thread', trailAmt: .8, land: 'off', capture: 'fade', check: 'square', checkAmt: .8, mate: 'off', turn: 'line', turnAmt: .7, squares: 'fill', squaresAmt: .8 },
-  glide: { name: 'Glide', light: 'follow', lightAmt: .5, trail: 'glide', trailAmt: .8, land: 'glow', landAmt: .8, capture: 'burst', captureAmt: .8, check: 'glow', mate: 'spotlight', turn: 'line', squares: 'fill', fly: 'lift', flyAmt: .8 },
-  drift: { name: 'Drift', light: 'follow', lightAmt: .4, hold: 'glow', trail: 'blur', land: 'shadow', capture: 'dust', check: 'glow', mate: 'spotlight', turn: 'glow', squares: 'fill', fly: 'lift' },
-  halo: { name: 'Halo', light: 'follow', lightAmt: .65, hold: 'gather', holdAmt: .8, trail: 'ember', land: 'glow', capture: 'glow', check: 'beam', checkAmt: .8, mate: 'blaze', turn: 'glow', squares: 'fill', fly: 'lift' },
-  path: { name: 'Path', trail: 'path', land: 'square', landAmt: .7, capture: 'fade', check: 'square', mate: 'dim', turn: 'line', squares: 'fill' },
-  study: { name: 'Study', trail: 'line', stay: 1, land: 'off', capture: 'fade', check: 'frame', mate: 'dim', turn: 'line', squares: 'frame' },
-  depth: { name: 'Depth', light: 'follow', lightAmt: .7, hold: 'glow', trail: 'ember', trailAmt: .6, land: 'shadow', capture: 'burst', check: 'beam', mate: 'spotlight', turn: 'line', squares: 'soft', fly: 'lift', flyAmt: 1.2, camera: 'push', depth: 'solid' },
-  cinema: { name: 'Cinema', light: 'follow', hold: 'gather', trail: 'ember', land: 'off', capture: 'burst', check: 'beam', mate: 'blaze', turn: 'line', turnAmt: .6, squares: 'soft', squaresAmt: .45, tone: 'piece', fly: 'flip', camera: 'push', depth: 'solid' },
+  quiet: { name: 'Quiet', trail: 'thread', trailAmt: .8, land: 'off', capture: 'fade', check: 'square', checkAmt: .8, mate: 'off', turn: 'line', turnAmt: .7, squares: 'fill', squaresAmt: .8, fly: 'slide' },
+  glide: { name: 'Glide', light: 'follow', lightAmt: .5, trail: 'glide', trailAmt: .8, land: 'glow', landAmt: .8, capture: 'each', check: 'glow', mate: 'fall', turn: 'line', squares: 'fill', fly: 'lift', flyAmt: .8, carry: 'tilt' },
+  drift: { name: 'Drift', light: 'follow', lightAmt: .4, hold: 'glow', trail: 'blur', land: 'shadow', capture: 'melt', check: 'glow', mate: 'fall', turn: 'glow', squares: 'fill', fly: 'lift', carry: 'tilt' },
+  halo: { name: 'Halo', light: 'follow', lightAmt: .65, hold: 'gather', holdAmt: .6, trail: 'ember', land: 'glow', capture: 'each', check: 'beam', checkAmt: .8, mate: 'fall', turn: 'glow', squares: 'fill', fly: 'lift', carry: 'tilt' },
+  path: { name: 'Path', trail: 'path', land: 'square', landAmt: .7, capture: 'fade', check: 'square', mate: 'dim', turn: 'line', squares: 'fill', fly: 'slide' },
+  study: { name: 'Study', trail: 'line', stay: 1, land: 'off', capture: 'fade', check: 'frame', mate: 'dim', turn: 'line', squares: 'frame', fly: 'slide' },
+  depth: { name: 'Depth', light: 'follow', lightAmt: .7, hold: 'glow', trail: 'ember', trailAmt: .6, land: 'shadow', capture: 'cut', check: 'beam', mate: 'fall', turn: 'line', squares: 'soft', fly: 'lift', flyAmt: 1.2, carry: 'tilt', camera: 'push', depth: 'solid' },
+  cinema: { name: 'Cinema', light: 'follow', hold: 'gather', trail: 'ember', land: 'off', capture: 'each', check: 'beam', mate: 'blaze', turn: 'line', turnAmt: .6, squares: 'soft', squaresAmt: .45, tone: 'piece', fly: 'flip', carry: 'tilt', camera: 'push', depth: 'solid' },
 };
 /** A set in full. `tune` is what a theme does differently from it. */
 const setOf = (id, tune) => { const { name: _name, ...set } = SETS[id] ?? SETS.glide; return { ...BASE, ...set, ...tune }; };

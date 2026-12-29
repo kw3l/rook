@@ -48,7 +48,7 @@ vec4 pane(vec4 c,vec2 p,vec2 at,vec3 k,float a){
   return on(c,mix(k,vec3(1.),.60),sq*bell((.5-e)/max(.018,px*1.1))*.72*a); }
 
 // ---- the way the piece went. Each point lights up as the piece passes it and fades from then on, so nothing has an end that moves.
-float since(float u){ u=clamp(u,0.,1.); return L.z-uWay.x*mix(1.-pow(1.-u,1./3.),pow(acos(1.-2.*u)/3.14159,4./3.),uWay.y); } // the same as reached() below, which moves the pictures
+float since(float u){ u=clamp(u,0.,1.); return L.z-uWay.x*mix(acos(1.-2.*u)/3.14159,1.-pow(1.-u,1./3.),uWay.y); } // the same as reached() below, which moves the pictures
 vec4 trail(vec4 c,vec2 p,float k){
   if(uStyle.x<.5||F.w<.5||L.w<.5) return c;
   vec2 a=F.xy, d=L.xy-a, q=p-a; float len=length(d); if(len<.5) return c; vec2 n=d/len;
@@ -58,8 +58,7 @@ vec4 trail(vec4 c,vec2 p,float k){
     float left=gone(0.,.30+.42*u,t), r=length(vec2(o,max(max(0.,s-len),-s))), h=w*mix(.09,.31,u)*mix(.72,1.,left), much=here*mix(.12,1.,u);
     c=on(c,K,much*bell(r/(w*mix(.05,.15,u)))*.30*stay*k);
     c=on(c,K,much*left*bell(r/(h*2.1))*.20*mix(1.,.6,dark(p))*k);
-    c=on(c,mix(K,vec3(1.),.36*bell(r/(h*.62))),much*left*bell(r/h)*.66*k);
-    return on(c,mix(K,vec3(1.),.78),much*left*bell(r/(w*mix(.016,.050,u)))*smoothstep(.10,.6,u)*.70*k); }
+    return on(c,mix(K,vec3(1.),.34*bell(r/(h*.55))*u),much*left*bell(r/h)*.62*k); }
   if(uStyle.x<2.5){ // thread: one fine line, thin at both ends
     float left=mix(min(1.,stay*.5),1.,gone(.10,.55+.35*u,t)), hw=.034*w*pow(max(0.,sin(3.14159*pow(u,1.5))),.6);
     float in_=step(0.,s)*step(s,len)*here*left; c=on(c,K,in_*bell(o/(.13*w))*.26*smoothstep(0.,.25,u)*k);
@@ -105,7 +104,6 @@ vec4 landing(vec4 c,vec2 p,float k,float took){
     c=on(c,mix(K,vec3(1.),.30*hit),sq*(.80*warm+.18*hit)*f);
     return on(c,mix(K,vec3(1.),.62),sq*bell((.5-e)/max(.020,px*1.1))*(.35*hit+mix(.62,.72,gone(.35,2.1,t))*smoothstep(0.,.10,t))*f); }
   if(t>1.1) return c;
-  if(took>.5&&uStyle.z>2.5&&uStyle.z<3.5) c=on(c,mix(K,vec3(1.),.45),bell(d/mix(.44,.86,ease(t/.8)))*swell(.07,.85,t)*.86*uForce.z*k), c=on(c,K,bell(d/mix(.9,1.9,ease(t/.9)))*swell(.09,1.0,t)*.42*mix(1.,.6,dark(p))*uForce.z*k);
   k*=uForce.y;
   if(uStyle.y<.5) return c;
   if(uStyle.y<1.5){ // a pool of light, brightest where it touches down, that runs out over the squares around it
@@ -139,7 +137,7 @@ vec4 reach(vec4 c,vec2 p){
 
 vec4 check(vec4 c,vec2 p,vec4 g){
   if(g.w<.001) return c; vec2 v=p-g.xy, b=abs(v); float t=g.z, d=length(v), e=max(b.x,b.y), mated=max(0.,g.w-1.), k=min(1.,g.w);
-  if(mated>0.&&uStyle2.x>2.5){ // blaze: the room goes dark and the king stands in red light
+  if(mated>0.&&uStyle2.x>2.5&&uStyle2.x<3.5){ // blaze: the room goes dark and the king stands in red light
     float in_=smoothstep(0.,1.1,t), air=1.+.10*sin(t*2.1)*gone(3.5,5.,t); c=on(c,vec3(.05,.006,.014),smoothstep(.55,3.4,d)*.76*in_*mated); c=on(c,RED,bell(d/2.3)*.34*in_*air*mated*(1.-within(.5,e))); }
   else if(mated>0.&&uStyle2.x>.5) c=on(c,vec3(.015,.015,.03),(uStyle2.x<1.5?smoothstep(.55,3.6,d)*.60:(1.-within(.5,e))*.42)*smoothstep(0.,.9,t)*mated); if(mated>0.&&uStyle2.x>.5&&uStyle2.x<1.5) c=on(c,vec3(1.,.96,.90),bell(d/1.35)*.13*smoothstep(.1,1.1,t)*mated);
   if(uStyle.w<.5) return c;
@@ -172,11 +170,11 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
   const LIVELY = 1250; // how long a move is felt, in ms
   const REST = 2.8; // seconds until the light around a held piece is all there
   const YIELD = 200; // how long what's no longer true takes to go: the move before, a check that was answered, the other side's turn
-  const STYLES = { trail: ['off', 'glide', 'thread', 'line', 'path', 'blur', 'ember'], land: ['off', 'glow', 'shadow', 'square', 'flare'], capture: ['off', 'fade', 'dust', 'glow', 'burst'], check: ['off', 'glow', 'square', 'frame', 'beam'], mate: ['off', 'spotlight', 'dim', 'blaze'], turn: ['off', 'line', 'glow'] };
+  const STYLES = { trail: ['off', 'glide', 'thread', 'line', 'path', 'blur', 'ember'], land: ['off', 'glow', 'shadow', 'square', 'flare'], check: ['off', 'glow', 'square', 'frame', 'beam'], mate: ['off', 'spotlight', 'dim', 'blaze', 'fall'], turn: ['off', 'line', 'glow'] };
   const PLAIN = { c: ['#d5dae1', '#6f7884'], light: '#5cc8ff', fx: {} };
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   /** How long a move is felt with these effects, in ms before `speed`: a lamp takes its time to go out. */
-  const feltFor = (fx, mate = false) => (mate && fx?.mate === 'blaze' ? 5500 : fx?.land === 'flare' || fx?.reach === 'dots' ? 2300 : fx?.light === 'follow' ? 2000 : ['ember', 'burst'].some((v) => v === fx?.trail || v === fx?.capture) || fx?.check === 'beam' || fx?.tiles === 'tilt' ? 1900 : LIVELY);
+  const feltFor = (fx, mate = false) => (mate && ['blaze', 'fall'].includes(fx?.mate) ? 5500 : fx?.land === 'flare' || fx?.reach === 'dots' ? 2300 : fx?.light === 'follow' ? 2000 : fx?.trail === 'ember' || fx?.check === 'beam' || fx?.tiles === 'tilt' ? 1900 : LIVELY);
   // Each piece's own light, when the effects are coloured by piece.
   const TONES = { p: '#8ec8ff', n: '#8a78ff', b: '#e060ff', r: '#ff8a3c', q: '#ff4aa2', k: '#4fe3b8' };
   const NONE = [0, 0, 0, 0], NO_ROWS = new Float32Array(8);
@@ -233,7 +231,7 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
         gl.uniform4f(u.uKing, ...king);
         gl.uniform4f(u.uKing2, ...king2);
         gl.uniform4f(u.uTurn, ...turn);
-        gl.uniform4f(u.uStyle, style(fx, 'trail'), style(fx, 'land'), style(fx, 'capture'), style(fx, 'check'));
+        gl.uniform4f(u.uStyle, style(fx, 'trail'), style(fx, 'land'), 0, style(fx, 'check'));
         gl.uniform2f(u.uStyle2, style(fx, 'mate'), style(fx, 'turn'));
         gl.uniform4f(u.uForce, much(fx, 'trailAmt'), much(fx, 'landAmt'), much(fx, 'captureAmt'), much(fx, 'checkAmt'));
         gl.uniform3f(u.uMore, much(fx, 'width'), much(fx, 'stay'), much(fx, 'turnAmt'));
@@ -260,12 +258,12 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
     const i = pictures.get(src);
     return i.complete && i.naturalWidth ? i : null;
   }
-  const { AIR, times, ROCK, BROKEN, FALLS, gathered, glows } = globalThis.RookMotion;
+  const { SOLID, AIR, times, DOWN, PUT, hung, scaleAt, overLasts, STANDS, FALLS, gathered, glows } = globalThis.RookMotion;
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const softer = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * t * (t * (6 * t - 15) + 10); };
-  // How a piece goes: chess.com's own slide, or one that Rook flies, which sets off and arrives more gently.
-  const SITE = { way: .24, own: 0 };
-  const reached = (u, { way, own }) => way * (own ? (Math.acos(1 - 2 * u) / Math.PI) ** (4 / 3) : 1 - Math.cbrt(1 - u)); // when it got there, in seconds
+  // How a piece goes: chess.com's own slide, which sets off and arrives gently, or one that Rook flies, which is off at once.
+  const SITE = { way: .18, own: 0 };
+  const reached = (u, { way, own }) => way * (own ? 1 - Math.cbrt(1 - u) : Math.acos(1 - 2 * u) / Math.PI); // when it got there, in seconds
   const passed = (t, u, pace = SITE) => t - reached(u, pace); // `since` in the shader
 
   // Black pieces have to stand out on every board: on nearly black squares they stay halfway between those and the light ones,
@@ -284,15 +282,23 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
     const [l, h, c] = shadeOf(dark), low = night(dark);
     if (l > .55 || /\/newspaper\//.test(src ?? '')) return '';
     if (LINED.test(src ?? '')) return low ? 'contrast(.6) brightness(1.55)' : '';
-    const tint = !src || /\/neo\//.test(src) ? ` sepia(.20) hue-rotate(${Math.round(h - 68)}deg)` : '';
-    return low ? (tint ? `grayscale(1) brightness(1.06) sepia(.32) hue-rotate(${c < .02 ? 182 : Math.round(h - 83)}deg)` : // on a board without a colour: cool graphite
-      'brightness(1.08)') : `brightness(.80) contrast(1.06)${tint}`;
+    const tint = !src || /\/neo\//.test(src);
+    if (!low) return tint ? `grayscale(1) brightness(.80) contrast(1.06)${h > 100 && h < 330 && c > .02 ? ` sepia(.12) hue-rotate(${Math.round(h - 68)}deg)` : ''}` : 'brightness(.80) contrast(1.06)'; // never brown, whatever the board
+    return tint ? `grayscale(1) brightness(1.06) sepia(.32) hue-rotate(${c < .02 ? 182 : Math.round(h - 83)}deg)` : // on a board without a colour: cool graphite
+      'brightness(1.08)';
   }
   /** Squares so dark that black pieces are lightened on them. */
   const night = (dark) => shadeOf(dark)[0] < .4;
-  const inkedMen = new Map();
+  const inkedMen = new Map(), inkedLast = new WeakMap(); // by picture and ink | what each picture became last, because every frame asks
   /** A piece's picture as it shows on a board with these dark squares. */
   function inkedOn(img, dark) {
+    const had = inkedLast.get(img);
+    if (had?.dark === dark) return had.pic;
+    const pic = inkedAs(img, dark);
+    inkedLast.set(img, { dark, pic });
+    return pic;
+  }
+  function inkedAs(img, dark) {
     const ink = /\/b[kqrbnp]\.\w+$/.test(img.src) && inkOf(dark, img.src);
     if (!ink) return img;
     const key = `${img.src}#${ink}`;
@@ -335,80 +341,16 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
     ctx.globalAlpha = 1;
   }
 
-  const shades = new Map();
-  /** A piece's shape in one colour, with a little of the piece left in it. */
-  function tinted(img, color, much = .72) {
-    const key = img.src + color + much;
-    if (shades.has(key)) return shades.get(key);
-    const c = document.createElement('canvas'), ctx = c.getContext('2d'), side = /#grains$/.test(img.src) ? img.width : 256;
-    c.width = c.height = side;
-    ctx.drawImage(img, 0, 0, side, side);
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.globalAlpha = much;
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, side, side);
-    if (shades.size > 160) shades.clear();
-    shades.set(key, c);
-    return c;
+  /** A captured piece, `t` seconds after the other one got there: it goes back a little and is gone. */
+  function fades(ctx, { x, y, t, s, k, img, first }) {
+    const q = t / (.30 * Math.sqrt(k)), size = s * (1 - .16 * smooth(0, 1, q));
+    ctx.globalAlpha = first * (1 - smooth(0, 1, q));
+    if (q < 1) ctx.drawImage(img, x * s - size / 2, y * s - size / 2, size, size);
+    ctx.globalAlpha = 1;
   }
-  let seed = 11;
-  const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
-  const FINE = 22, GRAINS = Array.from({ length: FINE * FINE }, (_, i) => ({ x: i % FINE, y: Math.floor(i / FINE), a: random(), b: random(), c: random() }));
-  const GRAIN = 12, grains = new WeakMap(); // pixels for each
-  /** A piece's picture as round grains, side by side. */
-  function grained(img) {
-    if (grains.has(img)) return grains.get(img);
-    const c = document.createElement('canvas'), ctx = c.getContext('2d'), mask = document.createElement('canvas'), on = mask.getContext('2d');
-    c.width = c.height = mask.width = mask.height = FINE * GRAIN;
-    c.src = `${img.src}#grains`;
-    on.beginPath();
-    for (const g of GRAINS) { const X = (g.x + .5) * GRAIN, Y = (g.y + .5) * GRAIN; on.moveTo(X + GRAIN * .46, Y); on.arc(X, Y, GRAIN * .46, 0, Math.PI * 2); }
-    on.fill();
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    ctx.globalCompositeOperation = 'destination-in';
-    ctx.drawImage(mask, 0, 0);
-    grains.set(img, c);
-    return c;
-  }
-  /** What becomes of a captured piece, `t` seconds after the other piece got there. `dir` is the way the other piece came. */
-  const LEAVING = {
-    // it loses its edges, turns into the light of the move and is gone
-    fade(ctx, { x, y, t, s, k, img, first, color }) {
-      const q = t / (.60 * Math.sqrt(k)), size = s * (1 + .10 * k * smooth(0, .6, q)), wide = s * (1.4 + .34 * k * smooth(0, 1, q));
-      ctx.globalAlpha = first * (1 - smooth(0, .34, q));
-      ctx.drawImage(img, x * s - size / 2, y * s - size / 2, size, size);
-      const a = first * smooth(0, .26, q) * (1 - smooth(.26, 1, q));
-      if (a > .004) { ctx.globalAlpha = a * .85; ctx.drawImage(softened(tinted(img, color, .86), s), x * s - wide / 2, y * s - wide / 2, wide, wide); }
-      ctx.globalAlpha = 1;
-    },
-    // fine round grains of its own picture, carried off from the side it was hit
-    dust(ctx, { x, y, t, s, k, img, dir, first, color }) {
-      const pic = grained(img), lit = tinted(pic, color, .84), from = [(x - .5) * s, (y - .5) * s], tile = img.naturalWidth / FINE, tall = img.naturalHeight / FINE, last = Math.sqrt(k), one = s / FINE;
-      for (const g of GRAINS) {
-        const u = (g.x + .5) / FINE - .5, v = (g.y + .5) / FINE - .5;
-        const q = (t - .12 * (u * dir[0] + v * dir[1] + .6) - .06 * g.a) / ((.50 + .46 * g.b) * last);
-        if (q >= 1) continue;
-        if (q <= 0) {
-          const x0 = Math.round(from[0] + g.x * one), y0 = Math.round(from[1] + g.y * one), x1 = Math.round(from[0] + (g.x + 1) * one), y1 = Math.round(from[1] + (g.y + 1) * one);
-          ctx.globalAlpha = first;
-          ctx.drawImage(img, g.x * tile, g.y * tall, tile, tall, x0, y0, x1 - x0, y1 - y0);
-          continue;
-        }
-        const go = q * (2 - q) * k * 1.55, turn = (g.a - .5) * .46 + .08 * Math.sin(q * 3 + g.c * 6.3), size = one * (1.12 - .78 * smooth(0, .9, q));
-        const X = from[0] + (g.x + .5) * one + (dir[0] * (.30 + .60 * g.c) - dir[1] * turn) * go * s, Y = from[1] + (g.y + .5) * one + ((dir[1] * (.30 + .60 * g.c) + dir[0] * turn) * go - .18 * go * g.b) * s;
-        const at = [g.x * GRAIN, g.y * GRAIN, GRAIN, GRAIN, X - size / 2, Y - size / 2, size, size], a = first * (1 - smooth(.30, 1, q)), warm = smooth(0, .22, q); // each turns from the piece's colour into light as it comes loose
-        ctx.globalAlpha = a * (1 - warm);
-        if (warm < .98) ctx.drawImage(pic, ...at);
-        ctx.globalAlpha = a * warm;
-        ctx.drawImage(lit, ...at);
-      }
-      ctx.globalAlpha = 1;
-    },
-  };
 
   /** The kind of a piece by its picture's name, .../wn.png. */
   const kindOf = (src) => /[wb]([kqrbnp])\.\w+$/.exec(src ?? '')?.[1];
-  const isBlack = (src) => /\/b\w\.\w+$/.test(src ?? '');
 
   // ---------------------------------------------------------------- the camera
   // A pose: the point it looks at (from the middle of the board, 1 is its width), the tilt around both axes and in the plane, the zoom.
@@ -472,14 +414,15 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
     let last = null, before = null, king = null, freed = null; // the last move and the one it replaced | a king in check and one that no longer is
     let asked = '', turn = [0, 0, 0, 0], turned = { from: turn, at: LONG_AGO };
     let sheet = null, inked = false; // the 2D layer, made when first needed, and whether anything is on it
-    let up = null, fell = null, cam = null, held = false, later = null; // the piece that's drawn in the air, unseen itself | a king that falls over, drawn too | the camera's move | the mouse is down, and what waits for it
+    let up = [], fell = null, cam = null, held = false, later = null; // the piece that's drawn in the air, unseen itself | a king that falls over, drawn too | the camera's move | the mouse is down, and what waits for it
     let grip = null; // the piece you hold: where, since when, and when it was let go
     let over = null, refused = false, stand = [], moves = 0; // the light over the board, and that this PC can't draw it | the men it falls on | how many moves there were, so no two break alike
-    let fine = 1, pace_ = [], drawn = 0; // how sharp that light is drawn: less on a PC that can't keep up
+    let pressed = -1e6, cut = false; // when you last pressed, and whether that took something out of the air
+    let fine = 1, pace_ = [], drawn = 0, heavy = false; // how sharp that light is drawn: less on a PC that can't keep up, and then what you hold stays chess.com's own
     const speed = () => look.fx?.speed ?? 1;
     const age = (at, now) => (at === null || now < at ? -1 : (now - at) / 1000 * speed());
     const face = (src) => { const i = picture(src); return i && id !== 'clear' ? inkedOn(i, look.c[1]) : i; };
-    const paceOf = (m) => (m?.fly?.slid ? { way: times(m.fly).way, own: 1 } : SITE);
+    const paceOf = (m) => (m?.fly?.slid ? { way: times(m.fly).way, own: m.fly.kind === 'glide' ? 0 : 1 } : SITE);
     const left = (at, now) => 1 - smooth(0, YIELD, now - at);
     const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
     const turnAt = (now) => mix(turned.from, turn, smooth(0, YIELD, now - turned.at));
@@ -495,10 +438,14 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
       return last?.reach && last.hit !== null ? { dots: [1, age(last.hit, now) - (last.wait ?? 0), last.x, last.y], rows: last.reach } : {};
     };
 
+    // How big the board is. Asking while a frame is drawn makes the browser work out the whole page's layout there and then, so it's kept.
+    let wide = 0, high = 0;
+    const measure = () => { wide = host.clientWidth; high = host.clientHeight; };
+    measure();
     const place = (m, now) => (m ? [m.x, m.y, age(m.at, now), 1] : NONE);
     const origin = (m, now) => (m ? [...(m.from ?? [0, 0]), age(m.hit, now), m.from ? 1 : 0] : NONE);
     function paint(now) {
-      const w = Math.min(1800 * sharp, Math.round(host.clientWidth * devicePixelRatio)), h = Math.round(w * (host.clientHeight / host.clientWidth));
+      const w = Math.min(1800 * sharp, Math.round(wide * devicePixelRatio)), h = Math.round(w * (high / wide));
       if (!w || !h) return;
       if (before && left(before.end, now) <= 0) before = null;
       if (freed && left(freed.end, now) <= 0) freed = null;
@@ -515,7 +462,7 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
       lighten(now, w, h);
     }
     /** What the light over the board does isn't drawn once more under the pieces. */
-    const under = (fx) => ({ ...(fx.trail === 'ember' && { trail: 'off' }), ...(fx.check === 'beam' && { check: 'off' }), ...(fx.mate === 'blaze' && { mate: 'off' }), ...(fx.light === 'follow' && fx.land === 'glow' && { landAmt: fx.landAmt * .5 }) });
+    const under = (fx) => ({ ...(fx.trail === 'ember' && { trail: 'off' }), ...(fx.check === 'beam' && { check: 'off' }), ...(['blaze', 'fall'].includes(fx.mate) && { mate: 'off' }), ...(fx.light === 'follow' && fx.land === 'glow' && { landAmt: fx.landAmt * .5 }) });
     function newSheet() {
       const c = document.createElement('canvas');
       c.className = 'rk-over';
@@ -523,9 +470,9 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
       canvas.after(c);
       return c;
     }
-    const holds = () => ['gather', 'glow'].includes(look.fx?.hold);
+    const holds = () => ['gather', 'glow'].includes(look.fx?.hold), carries = () => look.fx?.carry === 'tilt' && !heavy;
     const gripped = (now) => (!grip ? 0 : gathered(age(grip.at, grip.end ?? now)));
-    const shines = () => look.fx && (look.fx.light === 'follow' || look.fx.trail === 'ember' || look.fx.capture === 'burst' || look.fx.check === 'beam' || look.fx.mate === 'blaze' || look.fx.depth === 'solid' || AIR[look.fx.fly] || holds());
+    const shines = () => look.fx && (look.fx.light === 'follow' || look.fx.trail === 'ember' || SOLID.includes(look.fx.capture) || look.fx.check === 'beam' || ['blaze', 'fall'].includes(look.fx.mate) || look.fx.depth === 'solid' || AIR[look.fx.fly] || holds() || carries());
     /** The layer over the pieces, a square wider than the board on every side so that what breaks can leave it. Null when no effect asks for it, or until it's there: `make` is for when nothing is happening. */
     function layer(make = false) {
       if (over?.lost) { over.destroy(); over = null; }
@@ -536,39 +483,75 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
     /** What it shows now. */
     function lighten(now, w, h) {
       const on = layer();
-      if (!on) return; // `ready` paints once it is
+      if (!on) { aloft(); lies(null); return; } // `ready` paints once it is
       const s = w / n, fx = look.fx, W = Math.round(w + 2 * s), H = Math.round(h + 2 * s), share = Math.min(1, 1700 * sharp / W) * fine;
       const inset = `${(-100 * s / h).toFixed(4)}% ${(-100 / n).toFixed(4)}%`;
       if (on.canvas.style.inset !== inset) { on.canvas.style.inset = inset; on.canvas.style.width = `${(100 * W / w).toFixed(4)}%`; on.canvas.style.height = `${(100 * H / h).toFixed(4)}%`; }
       const tone = (c) => glows(c || '#ffffff', fx.tone === 'piece' ? .86 : fx.color ? .86 : .6);
       const acts = [last, before].filter((m) => m && m.at !== LONG_AGO).map((m) => {
-        const hit = m.hit === null ? -1 : age(m.hit, now), by = m.man?.[1] ?? kindOf(m.src) ?? 'p', [X, Y] = m.took?.at ?? [m.x, m.y], breaks = m.took && fx.capture === 'burst' && !m.whole, pic = m === last && (m.fly || breaks) ? (hit >= 0 && m.becomes && face(m.becomes)) || face(m.src) : null;
-        return { ...m, ...m.fly, set: age(m.at, now), hit, stays: m === before ? left(m.end, now) : 1, img: pic, color: tone(toneOf(m) || fx.color || look.light), took: m.took && !m.whole && { img: face(m.took.src), x: X, y: Y, by, kind: kindOf(m.took.src), black: isBlack(m.took.src) } };
+        const hit = m.hit === null ? -1 : age(m.hit, now), by = m.man?.[1] ?? kindOf(m.src) ?? 'p', [X, Y] = m.took?.at ?? [m.x, m.y], breaks = m.took && SOLID.includes(fx.capture) && !m.whole, pic = m === last && (m.fly || breaks) ? face(!m.fly && m.becomes ? m.becomes : m.src) : null, also = m === last && m.fly?.also;
+        return { ...m, ...m.fly, set: age(m.at, now), hit, stays: m === before ? left(m.end, now) : 1, img: pic, img2: m.fly && m.becomes ? face(m.becomes) : null, also: also && { ...also, img: face(also.src) }, color: tone(toneOf(m) || fx.color || look.light), took: m.took && !m.whole && { img: face(m.took.src), x: X, y: Y, by, kind: kindOf(m.took.src) } };
       });
-      const a = acts[0]?.at === last?.at && last?.fly ? acts[0] : null, flown = a?.img && (a.set < (a.slid ? times(a).lands : 0) + ROCK || (a.took && fx.capture === 'burst' && a.hit < BROKEN));
-      aloft(flown ? last.fly.el : null);
-      const down = king?.falls && king.at !== null && age(king.at, now) > FALLS ? king : null;
-      if (fell !== (down?.falls ?? null)) { fell?.removeAttribute('data-rk-air'); fell = down?.falls ?? null; fell?.setAttribute('data-rk-air', ''); }
+      const a = acts[0]?.at === last?.at && last?.fly ? acts[0] : null, lands = a?.slid ? times(a).lands : 0, held = carried(now, on);
+      const flown = a?.img && (a.slid ? a.hit < DOWN : a.held && a.set < PUT) || (a?.img2 && a.set < overLasts(a) + DOWN); // from then on chess.com's own piece stands there under Rook's, which goes over into it
+      aloft(flown && last.fly.el, flown && last.fly.also?.el, held && grip.end === null && grip.el);
+      const down = king?.falls && king.at !== null && age(king.at, now) > king.stands ? king : null;
+      lies(down?.falls ?? null);
       const men = [];
       for (const m of stand) {
         if (down && m.x === down.x && m.y === down.y) continue;
-        const img = face(m.src), moved = last && last.at !== LONG_AGO && m.x === last.x && m.y === last.y;
-        if (img) men.push({ img, x: m.x, y: m.y, kind: kindOf(m.src), on: moved ? (flown ? 0 : last.fly ? 1 : last.hit === null ? 0 : smooth(0, .14, age(last.hit, now))) : smooth(0, 160, now - m.at) });
+        if (!m.img || m.dark !== look.c[1]) { m.img = face(m.src); m.kind = kindOf(m.src); m.dark = look.c[1]; } // the same in every frame
+        const { img } = m, moved = last && last.at !== LONG_AGO && m.x === last.x && m.y === last.y;
+        if (img) men.push({ img, x: m.x, y: m.y, kind: m.kind, on: moved ? (flown ? 0 : a?.slid ? 1 : last.hit === null ? 0 : smooth(0, .14, age(last.hit, now))) : smooth(0, 160, now - m.at), ...(moved && a?.slid && { tall: smooth(lands - .10, lands + .08, a.set) }) }); // its shadow is there as it comes down
       }
+      if (a?.slid && a.from && a.img && a.set < .12) men.push({ img: a.img, x: a.from[0], y: a.from[1], kind: kindOf(last.src), on: 0, tall: 1 - smooth(0, .12, a.set) }); // and goes with it where it was
       if (last?.took && last.hit !== LONG_AGO && (!last.there || now < last.hit)) { const [X, Y] = last.took.at ?? [last.x, last.y], img = face(last.took.src); if (img) men.push({ img, x: X, y: Y, kind: kindOf(last.took.src), on: 1 }); } // a captured piece stands there until the other one is down
-      const { lively: _lively, ...scene } = globalThis.RookMotion.scene({
+      const { lively, ...scene } = globalThis.RookMotion.scene({
         moves: acts, fx,
         kings: [king, freed].filter((g) => g && g.at !== null).map((g) => ({ ...g, age: age(g.at, now), stays: g === freed ? left(g.end, now) : 1, img: g === down ? face(stand.find((m) => m.x === g.x && m.y === g.y)?.src) : null })),
         grip: grip && { x: grip.x, y: grip.y, age: age(grip.at, grip.end ?? now), stays: grip.end === null ? 1 : left(grip.end, now), color: tone(toneOf({ man: grip.man }) || fx.color || look.light) },
       });
+      if (held) { scene.solids.push(held); scene.relief = Math.max(scene.relief, .8 * lively); }
       on.draw({ ...scene, w: w * share, h: h * share, size: [n, n * h / w], squares: look.c.map(rgb), men, time: Math.min(now, clock()) / 1000 % 600 });
     }
-    /** chess.com's own piece can't be seen while Rook draws it in the air; it's there, and can be picked up. */
-    function aloft(el) {
-      if (el === up) return;
-      up?.removeAttribute('data-rk-air');
-      up = el;
-      up?.setAttribute('data-rk-air', '');
+    /** chess.com's own pieces can't be seen while Rook draws them in the air; they're there, and can be picked up. */
+    function aloft(...els) {
+      const now = els.filter(Boolean);
+      if (now.length === up.length && now.every((e, i) => e === up[i])) return;
+      for (const e of up) if (!now.includes(e)) e.removeAttribute('data-rk-air');
+      for (const e of now) e.setAttribute('data-rk-air', '');
+      up = now;
+    }
+    /** The king that lies on the board is Rook's drawing too. */
+    function lies(el) {
+      if (el === fell) return;
+      fell?.removeAttribute('data-rk-air');
+      fell = el;
+      fell?.setAttribute('data-rk-air', '');
+    }
+    /**
+     * The piece in your hand as a solid. It hangs from the pointer, stays behind when you move and swings back, and is where chess.com
+     * has its own in that same frame. Nothing until its form is known, so picking one up never waits for that.
+     */
+    function carried(now, on) {
+      if (!grip?.el || !carries()) return null;
+      const img = face(grip.src);
+      if (!img || (!grip.up && now - grip.at < 45)) return null;
+      const h = grip.up ??= { x: grip.x, y: grip.y, v: [0, 0], lean: [0, 0], w: [0, 0], at: now, since: now };
+      const dt = Math.min(.05, Math.max(0, now - h.at) / 1000);
+      if (dt > 0) {
+        const to = [grip.x - h.x, grip.y - h.y].map((d) => d / Math.max(dt, .004));
+        for (const i of [0, 1]) {
+          h.v[i] += (to[i] - h.v[i]) * (1 - Math.exp(-dt * 26));
+          const goal = Math.max(-.62, Math.min(.62, h.v[i] * .050 * (look.fx.carryAmt ?? 1)));
+          for (let k = 0; k < 4; k++) { h.w[i] += ((goal - h.lean[i]) * 260 - h.w[i] * 21) * dt / 4; h.lean[i] += h.w[i] * dt / 4; }
+        }
+      }
+      if (now - h.at > 1000) h.lean = h.w = [0, 0]; // the still frame after the last one
+      Object.assign(h, { x: grip.x, y: grip.y, at: now });
+      const rise = smooth(0, 150, now - h.since), pose = { at: [grip.x, grip.y, .24 * rise], turn: hung(h.lean), scale: scaleAt(.24 * rise) };
+      h.z = .24 * rise;
+      return { img, flies: true, moments: Array(6).fill(pose), fade: grip.end === null ? 1 : 1 - smooth(0, 90, now - grip.end), round: rise, z: 10 };
     }
     /** The camera goes to the move and comes back. The browser plays it, so it's smooth whatever the page is doing. */
     function lookAt(x, y, rise, k) {
@@ -586,23 +569,30 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
       const t = (now - cam.at) / 1000 * cam.v, p = mix(cam.from, cam.to, softer(-.04, cam.rise + .06, t));
       return mix(p, [p[0], p[1], ...LEVEL.slice(2)], softer(cam.rise + .08, cam.rise + 1.0, t));
     }
+    /** Whether you press somewhere else while a piece that has landed goes flat: that can go on. */
+    function elsewhere(e) {
+      const t = e && last.hit !== null ? age(last.hit, clock()) : -1;
+      if (t < DOWN || t > 1) return false;
+      const b = host.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * n, y = (e.clientY - b.top) / b.width * n;
+      return Math.abs(x - last.x) > .5 || Math.abs(y - last.y) > .5;
+    }
     /** Everything flat and in its place, now: before the page hears of a press, so what's picked up is under the pointer. */
-    function settle() {
+    function settle(e = null) {
       cam?.anim.cancel();
       cam = later = null;
-      aloft(null);
-      if (last?.took && last.at !== LONG_AGO) last.whole = true; // what broke is gone with it
-      if (last?.fly) { last.fly = null; if (last.hit !== null && last.hit > clock()) last.hit = clock(); if (!raf) paint(clock()); }
+      aloft();
+      if (last?.took && last.at !== LONG_AGO && !last.whole) { last.whole = true; cut = true; } // what broke is gone with it
+      if (last?.fly && !elsewhere(e)) { last.fly = null; cut = true; if (last.hit !== null && last.hit > clock()) last.hit = clock(); if (e) show(1); else if (!raf) paint(clock()); } // drawn with the next frame, and after the page has heard of the press
     }
-    const press = () => { held = true; settle(); };
+    const press = (e) => { held = true; pressed = performance.now(); settle(e); };
     const release = () => { held = false; if (grip?.follows) api.drop(); const c = later; later = null; if (c && clock() - c.at < 500) lookAt(c.x, c.y, c.rise, c.k); };
     /** What you hold is under the pointer, and so is its light. */
     const drag = (e) => {
       if (!grip?.follows || grip.end !== null) return;
-      const { left: l, top: t, width: w, height: h } = grip.box, rows = n * h / w;
+      const { left: l, top: t, width: w, height: h } = grip.box ??= host.getBoundingClientRect(), rows = n * h / w;
       grip.x = Math.min(n, Math.max(0, (e.clientX - l) / w * n));
       grip.y = Math.min(rows, Math.max(0, (e.clientY - t) / h * rows));
-      show(1);
+      show(grip.el ? 500 : 1); // until it hangs still again
     };
     addEventListener('pointerdown', press, true);
     addEventListener('pointermove', drag, { capture: true, passive: true });
@@ -610,7 +600,7 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
     /** What the stylesheet needs for pieces with a thickness, and for one you hold. */
     function solid() {
       host.toggleAttribute('data-rk-depth', look.fx?.depth === 'solid' && !over); // the light gives them their thickness
-      host.toggleAttribute('data-rk-hand', Boolean(AIR[look.fx?.fly]));
+      host.toggleAttribute('data-rk-hand', Boolean(AIR[look.fx?.fly]?.drop));
       host.style.setProperty('--rk-u', `${(host.clientWidth / n / 100).toFixed(3)}px`);
     }
     const smeared = () => look.fx?.trail === 'blur';
@@ -628,7 +618,7 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
     function prepare() {
       cancelIdleCallback(readying);
       if (shines()) readying = requestIdleCallback(ready, { timeout: 1500 });
-      if (sheet || (!smeared() && !LEAVING[look.fx?.capture])) return;
+      if (sheet || (!smeared() && look.fx?.capture !== 'fade')) return;
       requestIdleCallback(() => {
         if (dead || sheet || !host.clientWidth) return;
         sheet = newSheet();
@@ -637,15 +627,16 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
         dot.width = dot.height = 8;
         dot.getContext('2d').fillRect(0, 0, 8, 8);
         ctx.globalAlpha = .004;
-        LEAVING.dust(ctx, { x: 1, y: 1, t: .2, s, k: 1, img: Object.assign(dot, { naturalWidth: 8, naturalHeight: 8 }), dir: [0, -1], first: .004, color: '#ffffff' });
-        LEAVING.fade(ctx, { x: 1, y: 1, t: .2, s, k: 1, img: dot, first: .004, color: '#ffffff' });
+        ctx.filter = 'blur(2px)';
+        ctx.drawImage(dot, 0, 0, s, s);
+        ctx.filter = 'none';
         inked = true;
         if (!raf) paint(clock()); // wipes it
       }, { timeout: 1500 });
     }
     /** What's made of the pieces' pictures. All of it is under the pieces, so none ever covers one. */
     function pictured(now, w, h) {
-      const smears = smeared(), breaks = look.fx?.capture === 'burst', leave = LEAVING[breaks && refused ? 'dust' : look.fx?.capture], s = w / n;
+      const smears = smeared(), leave = look.fx?.capture === 'fade' || (refused && SOLID.includes(look.fx?.capture)) ? fades : null, s = w / n;
       const moves = [before, last].filter((m) => m && Math.min(age(m.at, now), age(m.hit, now)) < 1.3 && ((smears && m.from && m.src) || (leave && m.took) || (m.fly && m.there && m.took)));
       if (grip && grip.end !== null && now - grip.end >= YIELD) grip = null;
       if (!moves.length && !inked) return;
@@ -656,13 +647,12 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
       inked = moves.length > 0;
       for (const m of moves) {
         const stays = m === before ? left(m.end, now) : 1, t = age(m.hit, now);
-        const its = smears && m.from && face(m.src), color = toneOf(m) || look.fx.color || look.light, pace = paceOf(m), pic = face(m.took?.src), taken = leave && t >= 0 && pic; // chess.com shows a captured piece until the other one is there
+        const its = smears && m.from && face(m.src), pace = paceOf(m), pic = face(m.took?.src), taken = leave && t >= 0 && pic; // chess.com shows a captured piece until the other one is there
         if (its) smear(ctx, { from: m.from, x: m.x, y: m.y, t: age(m.at, now), s, k: (look.fx.trailAmt ?? 1) * stays, stay: look.fx.stay ?? 0, img: its, pace });
         if (pic && m.there && t < 0) { const [X, Y] = m.took.at ?? [m.x, m.y]; ctx.globalAlpha = stays; ctx.drawImage(pic, (X - .5) * s, (Y - .5) * s, s, s); ctx.globalAlpha = 1; } // chess.com took it away, but the piece that takes it is still in the air
         if (!taken) continue;
-        const d = m.from ? [m.x - m.from[0], m.y - m.from[1]] : [0, -1], l = Math.hypot(...d) || 1;
         const [X, Y] = m.took.at ?? [m.x, m.y];
-        leave(ctx, { x: X, y: Y, t, s, k: look.fx.captureAmt ?? 1, img: taken, dir: [d[0] / l, d[1] / l], first: stays, color });
+        leave(ctx, { x: X, y: Y, t, s, k: look.fx.captureAmt ?? 1, img: taken, first: stays });
       }
     }
     function arrived(now) {
@@ -671,26 +661,35 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
       last.wait = before ? Math.max(0, before.end + YIELD - now) / 1000 : 0; // until what's left of the move before is gone
       if (king?.at === null) king.at = last.hit;
     }
+    /**
+     * Whether this frame is worth drawing. Right after a press the page has the processor to itself, unless something has to go from the
+     * board at once. And light that only fades is as smooth at half the frames of a fast screen.
+     */
+    function due(stamp, now) {
+      if (stamp - pressed < 45 && !(last && last.at >= pressed)) return cut; // unless you made a move with it
+      return stamp - drawn > 10.5 || grip?.up || cam || (last && (last.hit === null || now - last.hit < 180 / speed())) || (king && now - (king.at ?? now) < 300);
+    }
     function frame(stamp) {
       raf = 0;
       if (dead) return;
       const now = own ? clock() : stamp;
+      if (!own && drawn && !due(stamp, now)) { raf = requestAnimationFrame(frame); return; }
       if (last && last.hit === null && now - last.at > 450) arrived(now); // nobody said when it arrived
       const on = visible && (now < until || (grip && (grip.end === null ? now - grip.at < REST * 1000 / speed() : now - grip.end < YIELD)));
-      if (over && drawn && stamp - drawn < 200) pace_.push(stamp - drawn);
-      drawn = on ? stamp : 0;
-      if (pace_.length > 40) { const slow = pace_.sort((a, b) => a - b)[20]; pace_ = []; if (slow > 20 && fine > .5) fine *= .75; } // under 50 frames a second: a softer light, and it moves well again
+      if (over && drawn && stamp - drawn < 200 && stamp - pressed > 250) pace_.push(stamp - drawn);
+      drawn = on ? stamp : 0; cut = false;
+      if (pace_.length > 40) { const slow = pace_.sort((a, b) => a - b)[20]; pace_ = []; if (slow > 20) { if (fine > .5) fine *= .75; else if (grip?.up) { heavy = true; grip.up = null; } } } // under 50 frames a second: a softer light, and it moves well again
       paint(on ? now : now + 1e6); // the frame after the last lively one is the still one
       if (on) raf = requestAnimationFrame(frame);
     }
     const still = () => { settle(); until = 0; before = freed = grip = null; turned.at = LONG_AGO; if (last) last.at = last.hit = LONG_AGO; if (king) king.at = LONG_AGO; };
-    /** Draw once, or for `ms` more. */
-    const show = (ms) => {
-      if (ms && moving && visible) { until = Math.max(until, clock() + ms); raf ||= requestAnimationFrame(frame); }
+    /** Draw once, or for `ms` more. `after`: from the next frame but one, so that the piece you just picked up has its own. */
+    const show = (ms, after = false) => {
+      if (ms && moving && visible) { until = Math.max(until, clock() + ms); raf ||= requestAnimationFrame(after ? () => { raf = requestAnimationFrame(frame); } : frame); }
       else if (!raf) paint(clock());
     };
     const felt = () => feltFor(look.fx, king?.mate) / speed() + (last?.hit === null ? 450 : Math.max(0, (last?.hit ?? 0) - clock()));
-    const size = new ResizeObserver(() => { solid(); paint(clock()); }); // before paint, so a resize never shows a stretched board
+    const size = new ResizeObserver(() => { measure(); solid(); paint(clock()); }); // before paint, so a resize never shows a stretched board
     size.observe(host);
     canvas.addEventListener('webglcontextlost', () => api.destroy());
 
@@ -702,30 +701,32 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
        * A piece went `from` one square (if known) to x, y. `still` shows the result without the movement. `took` is the piece
        * it captured, { src, at }, with its square if that's another one, and `src` its own picture, and `becomes` what a pawn turns into as it lands. With `sliding` the landing waits for hit(). `man` is the piece ('wn'),
        * and `reach` the squares it covers from there, when they may be shown. `el` is its element, which is out of sight while
-       * Rook draws the piece in the air, and `lasts` how many seconds that takes in a film.
+       * Rook draws the piece in the air, `also` the rook that castles with it, { el, src, from, x, y, man }, and `lasts` how many seconds that takes in a film.
        */
-      land(x, y, { still: quiet = false, from = null, took = null, src = null, becomes = null, sliding = false, man = null, reach = null, el = null, lasts = 0 } = {}) {
+      land(x, y, { still: quiet = false, from = null, took = null, src = null, becomes = null, sliding = false, man = null, reach = null, el = null, also = null, lasts = 0 } = {}) {
         const lively = !quiet && moving && visible, now = clock(), other = grip?.follows && grip.end === null; // you still hold one: this is the other side's move
         const charge = other ? 1 : 1 + .45 * gripped(now); // held for a while, it lands with more light
+        const hand = !other && !sliding && grip?.up && (grip.end === null || now - grip.end < 60) ? { lean: grip.up.lean, z: grip.up.z, off: [grip.x - x, grip.y - y] } : null;
         if (!other) api.drop();
+        if (hand) grip.el = grip.up = null; // from here it's a piece that lands
         before = lively && last ? { ...last, hit: last.hit ?? now + 1e6, end: now } : null;
-        last = { x, y, from, took, src, becomes, man, charge, reach: reach && rowsOf(reach), seed: (moves += 1) * 7.3, at: lively ? now - (sliding ? 20 : 0) : LONG_AGO, hit: !lively ? LONG_AGO : sliding ? null : now };
-        aloft(null);
-        const kind = look.fx?.fly;
-        if (lively && AIR[kind] && el && src && (from || !sliding) && layer()?.know(face(src))) last.fly = { kind, el, slid: sliding, k: look.fx.flyAmt ?? 1, lasts };
+        last = { x, y, from, took, src, becomes, man, charge, reach: reach && rowsOf(reach), seed: (moves += 1) * 7.3, at: lively ? now : LONG_AGO, hit: !lively ? LONG_AGO : sliding ? null : now };
+        aloft();
+        const kind = AIR[look.fx?.fly]?.drop || look.fx?.fly === 'glide' ? look.fx.fly : hand || (becomes && carries()) ? 'lift' : look.fx?.fly;
+        if (lively && AIR[kind] && el && src && (sliding ? from : kind !== 'slide') && layer()?.know(face(src))) last.fly = { kind, el, slid: sliding, k: look.fx.flyAmt ?? 1, lasts, held: hand, also: sliding && also?.el && layer().know(face(also.src)) ? also : null, len: from ? Math.hypot(x - from[0], y - from[1]) : 0 };
         if (lively) lookAt(x, y, sliding ? (last.fly ? times(last.fly).lands : .20) : .13, took ? 1.25 : 1); else settle();
         if (!lively) until = 0;
         picture(src);
-        if (becomes) { picture(becomes); if (last.fly && face(becomes)) layer()?.know(face(becomes)); }
+        if (becomes) { if (!face(becomes)) last.fly = null; else if (last.fly) layer()?.know(face(becomes)); } // it only turns over when what it turns into can be shown
         toned();
         show(lively && felt());
       },
-      /** You picked up a piece on x, y: `man` is which. With `follows` its light stays with the pointer and goes when you let go. */
-      hold(x, y, { man = null, follows = false } = {}) {
-        if (!holds() || !moving || !visible) return;
+      /** You picked up a piece on x, y: `man` is which, `el` and `src` its element and picture. With `follows` it and its light stay with the pointer until you let go. */
+      hold(x, y, { man = null, follows = false, el = null, src = null } = {}) {
+        if (!(holds() || (carries() && el)) || !moving || !visible) return;
         const now = clock();
-        grip = { x, y, man, follows, box: follows ? host.getBoundingClientRect() : null, at: now, end: null };
-        show(1);
+        grip = { x, y, man, follows, box: null, at: now, end: null, el: carries() ? el : null, src };
+        show(1, true);
       },
       /** Every piece that stands on the board, but not one that's being dragged: { man, src, x, y }. The light falls on them. */
       men(list) {
@@ -735,18 +736,20 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
         for (const m of stand) picture(m.src);
         if (over || shines()) show(lively && came ? 420 : 0);
       },
+      /** What's held is here now: for a preview, where no pointer holds it. */
+      to(x, y) { if (grip && grip.end === null) { grip.x = x; grip.y = y; show(500); } },
       /** It was put down, or put back. */
       drop() { if (grip && grip.end === null) { grip.end = clock(); show(1); } },
       /** The piece that was sliding is there. */
       hit() { if (last?.hit === null) { arrived(clock()); show(felt()); } },
       /** No last move, or nobody can say which. */
       clear() { if (last) { last = before = null; toned(); show(0); } },
-      /** The square of a king in check, or null, and the pieces that give it (from checkers). In a film a king that's mated `falls`: that's its element. */
-      check(sq, mate = false, again = false, by = null, { falls = null } = {}) {
+      /** The square of a king in check, or null, and the pieces that give it (from checkers). A king that's mated `falls`, when that's its element and the effects say so, and `stands` for a moment before. */
+      check(sq, mate = false, again = false, by = null, { falls = null, stands = STANDS } = {}) {
         if (!again && (sq?.[0] ?? null) === (king?.x ?? null) && (sq?.[1] ?? null) === (king?.y ?? null) && mate === (king?.mate ?? false)) return;
         const lively = moving && visible, now = clock();
         freed = king && lively ? { ...king, end: now } : null;
-        king = sq ? { x: sq[0], y: sq[1], mate, by, falls, seed: (moves += 1) * 5.1, at: !lively ? LONG_AGO : last?.hit === null ? null : Math.max(now, last?.hit ?? now) } : null; // it's check once the piece is there
+        king = sq ? { x: sq[0], y: sq[1], mate, by, falls: ['blaze', 'fall'].includes(look.fx?.mate) || look.fx?.film ? falls : null, stands, seed: (moves += 1) * 5.1, at: !lively ? LONG_AGO : last?.hit === null ? null : Math.max(now, last?.hit ?? now) } : null; // it's check once the piece is there
         show(sq ? felt() : freed ? YIELD : 0);
       },
       /** Whose turn it is: 'top', 'bottom' or null; `low` when that side is short of time. */
@@ -765,15 +768,16 @@ void main(){ px=uN/uRes.x; vec2 p=gl_FragCoord.xy*px; p.y=uRes.y*px-p.y;
       /** Draw it this instant: for a board that is about to be seen for the first time. */
       now() { if (!dead) paint(clock()); },
       setVisible(v) { visible = v; if (!v) still(); show(0); },
-      setLook(l) { look = l; if (!holds()) grip = null; solid(); if (!AIR[look.fx?.fly] || !CAMERA[look.fx?.camera]) settle(); toned(); show(0); prepare(); },
+      setLook(l) { look = l; if (!holds() && !carries()) grip = null; if (king && !['blaze', 'fall'].includes(look.fx?.mate) && !look.fx?.film) king.falls = null; solid(); if (!AIR[look.fx?.fly] || !CAMERA[look.fx?.camera]) settle(); toned(); show(0); prepare(); },
       setMotion(m) { if (m === moving) return; moving = m; if (!m) still(); show(0); },
       destroy() {
         if (dead) return;
         dead = true;
         cancelAnimationFrame(raf);
         cancelIdleCallback(readying);
+        grip = null;
         settle();
-        fell?.removeAttribute('data-rk-air');
+        lies(null);
         removeEventListener('pointerdown', press, true);
         removeEventListener('pointermove', drag, true);
         for (const e of ['pointerup', 'pointercancel']) removeEventListener(e, release, true);

@@ -21,21 +21,21 @@ const TICKS = ['roll', 'fade', 'still']; // how a clock's numbers change
 
 // A board is two flat colours. `c`: light and dark square. The dark ones stay in the middle, so black pieces show as well as
 // white ones. `light`: the last move. The first group belongs to the themes: each is its theme's own hue, and marks a move in
-// its theme's accent.
+// its theme's accent. They come in three depths, and within one they're equally light: two pale ones, two deep ones, and the rest.
 const BOARDS = [
-  { id: 'graphite', name: 'Graphite', c: ['#cfd1d3', '#6b6f75'], light: '#6bc3f4' },
-  { id: 'tide', name: 'Navy', c: ['#c4d3e3', '#3d6290'], light: '#58cef8' },
-  { id: 'aurora', name: 'Lagoon', c: ['#c9e0de', '#2e7c7c'], light: '#6feed4' },
-  { id: 'facet', name: 'Emerald', c: ['#c7ded1', '#317557'], light: '#76eea5' },
-  { id: 'dusk', name: 'Mauve', c: ['#decfda', '#7f5776'], light: '#ff9e72' },
-  { id: 'bloom', name: 'Blossom', c: ['#f1dfe5', '#c17e98'], light: '#f3669a' },
-  { id: 'ember', name: 'Clay', c: ['#e5d3cc', '#a75840'], light: '#ff9e53' },
-  { id: 'glass', name: 'Ice', c: ['#e2edf2', '#78a6bb'], light: '#47b7f1' },
-  { id: 'velvet', name: 'Violet', c: ['#d7d0e4', '#685099'], light: '#d7a4ff' },
-  { id: 'grid', name: 'Indigo', c: ['#adafc7', '#3d3d67'], light: '#f85ab0' },
-  { id: 'garnet', name: 'Garnet', c: ['#e2cfcf', '#8b333b'], light: '#f98f87' },
-  { id: 'noir', name: 'Noir', c: ['#9e9ea1', '#353539'], light: '#e93954' },
-  { id: 'baize', name: 'Green', c: ['#d6e7d5', '#4b8b56'], light: '#8bed82' },
+  { id: 'graphite', name: 'Graphite', c: ['#d5d8da', '#676c73'], light: '#82c7f0' },
+  { id: 'tide', name: 'Navy', c: ['#cbd9e8', '#416897'], light: '#74c7ff' },
+  { id: 'aurora', name: 'Lagoon', c: ['#c9e0df', '#2a7a79'], light: '#6ceed7' },
+  { id: 'facet', name: 'Emerald', c: ['#c8ded2', '#317557'], light: '#73eeac' },
+  { id: 'dusk', name: 'Mauve', c: ['#e1d2dd', '#825979'], light: '#ff9e72' },
+  { id: 'bloom', name: 'Blossom', c: ['#f4e3e8', '#c7849e'], light: '#f2669e' },
+  { id: 'ember', name: 'Clay', c: ['#e5d3cc', '#a3563e'], light: '#ff9e5d' },
+  { id: 'glass', name: 'Ice', c: ['#e2edf3', '#77a6bc'], light: '#3db9ed' },
+  { id: 'velvet', name: 'Violet', c: ['#dad4e8', '#6e569f'], light: '#d2a7ff' },
+  { id: 'grid', name: 'Indigo', c: ['#adafc7', '#3f406a'], light: '#f85ab0' },
+  { id: 'garnet', name: 'Garnet', c: ['#e5d2d2', '#933840'], light: '#fc918e' },
+  { id: 'noir', name: 'Noir', c: ['#a4a4a7', '#3a3a3e'], light: '#e93954' },
+  { id: 'baize', name: 'Green', c: ['#d2e4d2', '#42824e'], light: '#83ed8d' },
   { id: 'site', name: 'Chess.com' },
   { id: 'vinyl', name: 'Club', c: ['#d6ddce', '#5b9160'], light: '#7be04a' },
   { id: 'sea', name: 'Sea', c: ['#cbdcdb', '#4f9399'], light: '#2fe0e6' },
@@ -46,7 +46,7 @@ const BOARDS = [
   { id: 'plum', name: 'Plum', c: ['#dbd3e0', '#8b6ca3'], light: '#ff86c8' },
 ];
 // Themes, boards and clocks that are gone, and what comes closest.
-const MOVED = { theme: { nord: 'midnight', graphite: 'carbon', ember: 'dusk', rose: 'dusk' }, board: { ripple: 'tide', hatch: 'graphite', ascii: 'graphite', glow: 'graphite', coal: 'mono', news: 'mono' }, clock: { hatch: 'dial', ascii: 'dial' } };
+const MOVED = { theme: { nord: 'midnight', graphite: 'carbon', rose: 'dusk' }, board: { ripple: 'tide', hatch: 'graphite', ascii: 'graphite', glow: 'graphite', coal: 'mono', news: 'mono' }, clock: { hatch: 'dial', ascii: 'dial' } };
 
 const PIECES = [
   { id: 'site', name: 'Chess.com' }, { id: 'neo', name: 'Neo' }, { id: 'classic', name: 'Classic' }, { id: 'alpha', name: 'Alpha' },
@@ -150,7 +150,7 @@ h1, h2, h3, [class*="cc-heading"], [class*="cc-sidebar-header-title"] { font-wei
 [class*="cc-button-component"], [class*="cc-button-component"] > span { font-weight: 620 !important; }
 [class*="cc-button-primary"] { background: var(--rk-lit) !important; box-shadow: none !important; }
 [class*="cc-button-primary"]:hover { background: color-mix(in srgb, var(--rk-lit) 88%, #fff) !important; }
-[class*="cc-button-primary"], [class*="cc-button-primary"] :is(span, svg, div) { color: var(--rk-lit-ink) !important; fill: var(--rk-lit-ink); text-shadow: none !important; }
+[class*="cc-button-primary"], [class*="cc-button-primary"] > :is(span, svg, div), [class*="cc-button-primary"] > * > :is(span, svg, div) { color: var(--rk-lit-ink) !important; fill: var(--rk-lit-ink); text-shadow: none !important; }
 [class*="cc-button-secondary"] { background: #ffffff1f !important; box-shadow: inset 0 0 0 1px #ffffff24 !important; color: #f3f4f6 !important; }
 [class*="cc-button-secondary"]:hover { background: #ffffff2e !important; }
 
@@ -237,8 +237,12 @@ function repair(s) {
     s = { ...s, fx: effects.calmer(s.fx), edits: Object.fromEntries(Object.entries(s.edits ?? {}).map(([id, e]) => [id, within(e)])), mine: (s.mine ?? []).map((m) => (m?.edits ? { ...m, edits: within(m.edits) } : within(m))) };
     out.lit = true;
   }
+  if (!s.themed) { // once: every theme shows its own effects again, and the ones that were on all of them stay there to choose (My own)
+    if (s.fxShared && s.fx) out.fxShared = false;
+    out.themed = true;
+  }
   const older = effects.moved(s.fx);
-  if (older) out.fxShared = older.fxShared;
+  if (older && !out.themed) out.fxShared = older.fxShared;
   Object.assign(out, tidy({ mine: s.mine, edits: s.edits, fx: older ? older.fx : s.fx }));
   if (!TICKS.includes(s.clockTick)) out.clockTick = TICKS[0];
   if (![...themes.THEMES, ...out.mine].some((t) => t.id === (out.theme ?? s.theme))) out.theme = themes.THEMES[0].id;

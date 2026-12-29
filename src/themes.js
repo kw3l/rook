@@ -11,24 +11,25 @@ const ACCENTS = { 25: .97, 50: .95, 75: .92, 100: .88, 200: .8, 300: .7, 400: .6
 
 // `tint`: chroma and hue of the dark surfaces. `lit`: the one bright key. `light`: [width, height, x, y, colour,
 // strength] of each pool of light, in % of the page. `cast`: what the board throws on the page around it.
-// `fx`: a set of effects (effects.js), and `tune` what's different about it here.
+// `fx`: a set of effects (effects.js), and `tune` what's different about it here. They are one family: the same lamp, the same solid
+// pieces and the same way of moving in all of them. A theme only decides how much of it, and in which colour.
 // `power` and `glow` are how strong those two are. Everything here can be changed by hand: see `dress`.
 /** The same soft light in every room: from above, and a trace of it from below. */
 const above = (h, c, k = 1) => ({ light: [[96, 74, 50, -26, [.62, c, h], +(.34 * k).toFixed(2)], [90, 50, 50, 124, [.46, c * .8, h], +(.16 * k).toFixed(2)]], cast: [.58, c, h] });
 const THEMES = [
-  { id: 'carbon', name: 'Carbon', note: 'Plain black and grey', board: 'graphite', clock: 'key', fx: 'glide', tint: [0, 0], lit: [.955, .003, 260], ...above(255, .010, .8) },
+  { id: 'carbon', name: 'Carbon', note: 'Plain black and grey', board: 'graphite', clock: 'key', fx: 'glide', tint: [.004, 250], lit: [.93, .016, 235], ...above(250, .012, .8) },
   { id: 'midnight', name: 'Midnight', note: 'Navy blue', board: 'tide', clock: 'line', fx: 'glide', tint: [.036, 257], lit: [.80, .10, 240], ...above(255, .13) },
   { id: 'aurora', name: 'Aurora', note: 'Cool teal', board: 'aurora', clock: 'frame', fx: 'halo', tint: [.022, 196], lit: [.87, .10, 180], ...above(193, .085) },
   { id: 'forest', name: 'Evergreen', note: 'Deep emerald', board: 'facet', clock: 'dial', fx: 'glide', tint: [.022, 163], lit: [.84, .12, 158], ...above(162, .10) },
   { id: 'dusk', name: 'Dusk', note: 'Mauve, with a copper accent', board: 'dusk', clock: 'glow', fx: 'halo', tint: [.026, 332], lit: [.81, .10, 45], ...above(334, .10) },
-  { id: 'sakura', name: 'Sakura', note: 'Soft pink', board: 'bloom', clock: 'outline', fx: 'halo', tint: [.026, 355], lit: [.84, .09, 357], ...above(355, .12) },
-  { id: 'ember', name: 'Ember', note: 'Burnt orange', board: 'ember', clock: 'level', fx: 'glide', tint: [.018, 38], lit: [.78, .14, 50], ...above(40, .11) },
-  { id: 'glacier', name: 'Glacier', note: 'Pale ice blue', board: 'glass', clock: 'ticks', fx: 'quiet', tint: [.018, 230], lit: [.92, .035, 225], ...above(228, .06) },
-  { id: 'royal', name: 'Royal', note: 'Violet, with a gold accent', board: 'velvet', clock: 'duo', fx: 'glide', tint: [.036, 297], lit: [.85, .11, 86], ...above(296, .15) },
-  { id: 'neon', name: 'Neon', note: 'Indigo, with a hot pink accent', board: 'grid', clock: 'frame', fx: 'glide', tint: [.032, 282], lit: [.72, .20, 350], ...above(282, .13) },
-  { id: 'garnet', name: 'Garnet', note: 'Wine red', board: 'garnet', clock: 'key', fx: 'quiet', tint: [.028, 18], lit: [.80, .10, 22], ...above(18, .13) },
+  { id: 'sakura', name: 'Sakura', note: 'Soft pink', board: 'bloom', clock: 'outline', fx: 'halo', tune: { lightAmt: .45, hold: 'glow' }, tint: [.026, 355], lit: [.84, .09, 357], ...above(355, .12) },
+  { id: 'ember', name: 'Ember', note: 'Burnt orange', board: 'ember', clock: 'level', fx: 'halo', tune: { capture: 'melt' }, tint: [.018, 38], lit: [.79, .13, 52], ...above(40, .11) },
+  { id: 'glacier', name: 'Glacier', note: 'Pale ice blue', board: 'glass', clock: 'ticks', fx: 'glide', tune: { lightAmt: .4, capture: 'burst' }, tint: [.018, 230], lit: [.92, .035, 230], ...above(228, .06) },
+  { id: 'royal', name: 'Royal', note: 'Violet, lit in lilac', board: 'velvet', clock: 'duo', fx: 'halo', tint: [.036, 297], lit: [.84, .10, 305], ...above(296, .15) },
+  { id: 'neon', name: 'Neon', note: 'Indigo, with a hot pink accent', board: 'grid', clock: 'frame', fx: 'halo', tint: [.032, 282], lit: [.72, .20, 350], ...above(282, .13) },
+  { id: 'garnet', name: 'Garnet', note: 'Wine red', board: 'garnet', clock: 'key', fx: 'glide', tune: { capture: 'cut' }, tint: [.028, 18], lit: [.80, .10, 22], ...above(18, .13) },
   { id: 'noir', name: 'Noir', note: 'Black and white, with one red', board: 'noir', clock: 'glow', fx: 'cinema', tune: { hold: 'glow', tone: 'one', squares: 'fill', squaresAmt: 1, depth: 'off' }, tint: [.003, 290], lit: [.64, .20, 18], ...above(290, .006, .8) },
-  { id: 'oled', name: 'OLED', note: 'True black, with a green board', board: 'baize', clock: 'key', fx: 'quiet', tint: [0, 0], lit: [.80, .125, 146], ...above(255, .008),
+  { id: 'oled', name: 'OLED', note: 'True black, with a green board', board: 'baize', clock: 'key', fx: 'glide', tint: [0, 0], lit: [.80, .125, 146], ...above(255, .008),
     power: 0, cast: null, glow: 0, lightness: { 700: .18, 800: 0, 900: 0 } },
   { id: 'classic', name: 'Classic', note: 'chess.com as shipped', board: 'site', clock: 'site', fx: 'quiet', tint: [.004, 75], lit: [.63, .14, 134], ink: '#fff',
     light: [], cast: null, site: false },

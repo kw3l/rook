@@ -199,7 +199,7 @@ export async function openReel(host, { home, men, board, face, tones, calm, ink,
     living.land(...at, { from: b.from, took: victim ? { src: face(victim.man), at: String(m.took.at) === String(m.to) ? null : m.took.at.map((v) => v + .5) } : null, src, becomes: m.becomes !== f.man ? face(m.becomes) : null, sliding: true, man: f.man, el: f.el, lasts: takes });
     victim?.el.remove();
     living.hit();
-    living.check(b.king, m.mate, false, m.check ? m.by : null, { falls: m.mate ? figures.get(String(m.check))?.el : null });
+    living.check(b.king, m.mate, false, m.check ? m.by : null, { falls: m.mate ? figures.get(String(m.check))?.el : null, stands: RookMotion.FALLS });
     openReel.on?.('goes', m, heavy);
     if (m.mate) later(takes + RookMotion.FALLS + .70, () => openReel.on?.('falls', m, heavy));
     later(takes, () => {

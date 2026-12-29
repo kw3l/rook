@@ -15,6 +15,7 @@ const DEFAULTS = {
   fx: null, // and the ones used on every theme, when you want that (effects.js); a theme's own changes are in `edits`
   fxShared: false,
   lit: false, // saved effects have been given the lamp (looks.js)
+  themed: false, // and every theme shows its own again
   fxLive: true, // also in live games against people
   film: 'board', // a review's film, on your own flat board (reel.js). 'rooms' is the 3D one of 0.9 (stage.js), no longer offered
   fitBoard: true,

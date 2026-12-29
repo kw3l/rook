@@ -52,6 +52,8 @@ function start() {
   ipcRenderer.on('site:visible', (_e, v) => { onScreen = v; living?.board.setVisible(v); });
 
   const text = (sel, root = document) => root.querySelector(sel)?.textContent.trim() ?? '';
+  /** What has to be looked at again and again waits until the browser has nothing better to do, so it's never in the way of a press. */
+  const every = (ms, fn) => { let waits = false; setInterval(() => { if (waits) return; waits = true; requestIdleCallback(() => { waits = false; fn(); }, { timeout: ms }); }, ms); };
   const whiteBelow = () => !mainBoard()?.classList.contains('flipped');
   /** Whose move it is, from the move list: 'white', 'black', or null when there's no list. */
   function turn() {
@@ -71,8 +73,10 @@ function start() {
     const secs = globalThis.RookClock.seconds(side(where).time);
     return look.clock === 'site' && secs !== null && Boolean(document.querySelector('.clock-component, .move-time-time')) && globalThis.RookClock.shortage(secs, game.start) > 0;
   }
-  const canResign = () => Boolean(document.querySelector('[aria-label="Resign"], [data-cy*="resign" i], [class*="resign-button"]'));
-  const isOver = () => Boolean(document.querySelector('.game-result, .player-game-over-component, [class*="game-over-modal"]'));
+  /** Whether something is on the page, looked up once per task however many ask. */
+  const there = (sel) => { let known = null; return () => { if (known === null) { known = Boolean(document.querySelector(sel)); queueMicrotask(() => { known = null; }); } return known; }; };
+  const canResign = there('[aria-label="Resign"], [data-cy*="resign" i], [class*="resign-button"]');
+  const isOver = there('.game-result, .player-game-over-component, [class*="game-over-modal"]');
 
   // ---------------------------------------------------------------- clocks
 
@@ -236,6 +240,10 @@ function start() {
     let timer = 0, marked = null, from = null;
     let men = new Map(), again = null; // square -> piece before the next move | the last move, to show once more
     const faces = new Map(); // a piece's picture, kept for when it's taken
+    /** Once the next frame is out: the piece you touched comes first. */
+    const afterwards = (fn) => requestAnimationFrame(() => setTimeout(() => { if (living?.board === board) fn(); }));
+    /** Learns the picture of a piece from an element that shows it. */
+    const learn = (e, man) => { if (faces.has(man)) return; const src = /url\("([^"]+)"\)/.exec(getComputedStyle(e).backgroundImage)?.[1]; if (src) { faces.set(man, src); globalThis.RookBoards.warm(src); } };
     /** Where every piece is now; also learns their pictures. */
     const muster = () => {
       men = new Map();
@@ -244,7 +252,7 @@ function start() {
         const cls = String(e.className), man = manOf(cls), sq = square(cls)?.[0];
         if (!man || !sq) continue;
         men.set(sq, man);
-        if (!faces.has(man)) { const src = /url\("([^"]+)"\)/.exec(getComputedStyle(e).backgroundImage)?.[1]; if (src) { faces.set(man, src); globalThis.RookBoards.warm(src); } }
+        learn(e, man);
         if (faces.has(man) && !/\bdragging\b/.test(cls)) stood.push({ man, src: faces.get(man), x: at(sq)[0], y: at(sq)[1] });
       }
       board.men(stood);
@@ -279,6 +287,8 @@ function start() {
     };
     const covers = (sq) => { const now = standing(), [x, y] = at(sq).map(Math.floor), man = now.get(`${x},${y}`); return man ? globalThis.RookBoards.sees(man, x, y, now, !host.classList.contains('flipped')) : null; };
     const settle = () => {
+      const choice = shifts.size ? host.querySelector('.promotion-window--visible') : null;
+      if (choice) { for (const e of choice.querySelectorAll('.promotion-piece')) { const man = manOf(String(e.className)); if (man) learn(e, man); } return; } // a pawn that waits for your choice hasn't moved yet
       for (const e of host.querySelectorAll('.highlight')) e.style.removeProperty('--rk-tone'); // the board's own from here
       const lit = new Set(squares('.highlight')), stand = new Set(squares('.piece'));
       const ends = [...lit].filter((s) => stand.has(s));
@@ -296,14 +306,18 @@ function start() {
       const now = marked && standing().get(at(marked).map(Math.floor).join()), rose = mover && men.get(mover.was)?.[1] === 'p' && now && now[1] !== 'p' && men.get(mover.was); // a pawn that got to the other side
       const move = { from: from && at(from), took: taken && { src: faces.get(taken), at: mover.man[1] === 'p' && men.get(marked)?.[0] !== taken[0] ? at(`square-${square(marked)[1]}${square(mover.was)[2]}`) : null }, src: mover ? faces.get(rose || mover.man) : null, becomes: rose ? faces.get(now) : null, el: mover?.el, man: now,
         reach: marked && look.board.fx?.reach === 'dots' && isOver() ? covers(marked) : null }; // never while a game is on
+      const rook = king && moved.find((m) => !m.king); // castling: the rook goes with him
+      if (rook && faces.has(rook.man)) { const [x, y] = at(rook.sq); move.also = { el: rook.el, src: faces.get(rook.man), from: at(rook.was), x, y, man: rook.man }; }
       const sliding = () => mover && mover.el.isConnected && !mover.el.classList.contains('dragging') && mover.el.style.transform !== '';
       if (marked) board.land(...at(marked), { ...move, still: !forward, sliding: Boolean(sliding()) }); else board.clear();
       if (sliding()) { const wait = () => (sliding() ? requestAnimationFrame(wait) : board.hit()); requestAnimationFrame(wait); }
       again = marked ? { sq: marked, was: from, ...move } : null;
       muster();
-      attention();
+      afterwards(attention);
       for (const c of clocks.values()) c.draw(); // the other clock starts now, not at the next look
     };
+    /** Whether a move is complete: a square it ended on is lit, and nothing is in your hand. */
+    const settled = (lit) => { const ends = new Set([...shifts.values()].map((m) => m.sq)); return ![...shifts.keys()].some((e) => e.classList.contains('dragging')) && [...lit].some((e) => ends.has(square(String(e.className))?.[0])); };
     /** What the player should notice besides the move: whose turn it is, short time, a king in check. */
     const attention = (afresh = false) => {
       const on = !isOver() && ['top', 'bottom'].find((w) => side(w).turn);
@@ -311,7 +325,7 @@ function start() {
       const { san, white } = shownPly();
       const king = /[+#]/.test(san) && !live() ? square(String(host.querySelector(`.piece.${white ? 'b' : 'w'}k`)?.className))?.[0] : null;
       const by = king && look.board.fx?.check === 'beam' ? globalThis.RookBoards.checkers(...at(king).map(Math.floor), standing(), !host.classList.contains('flipped')) : null;
-      board.check(king ? at(king) : null, san.includes('#'), afresh, by);
+      board.check(king ? at(king) : null, san.includes('#'), afresh, by, { falls: san.includes('#') && king ? host.querySelector(`.piece.${white ? 'b' : 'w'}k`) : null });
     };
     /** The last move's squares light up with the piece instead of all at once: where it left first, then where it lands. A square you click lights at once. */
     const kindle = (marks) => {
@@ -337,13 +351,13 @@ function start() {
         if (typeof now === 'string' && /\bhighlight\b/.test(now) && square(now)?.[0] !== square(m.oldValue)?.[0]) lit.add(m.target);
         if (typeof now !== 'string' || !/\bpiece\b/.test(now)) continue;
         const [a, b] = [square(m.oldValue), square(now)], had = /\bdragging\b/.test(m.oldValue), has = /\bdragging\b/.test(now);
-        if (has && !had && b) board.hold(...at(b[0]), { man: manOf(now), follows: true }); else if (had && !has) board.drop();
+        if (has && !had && b) board.hold(...at(b[0]), { man: manOf(now), follows: true, el: m.target, src: faces.get(manOf(now)) }); else if (had && !has) board.drop();
         if (has !== had) picked = true;
         if (a && b && a[0] !== b[0]) shifts.set(m.target, { was: shifts.get(m.target)?.was ?? a[0], sq: b[0], king: /\b[wb]k\b/.test(now), man: manOf(now), el: m.target });
       }
       if (lit.size) { tint(lit); kindle(lit); }
-      if (shifts.size) { clearTimeout(timer); timer = setTimeout(settle, 20); } // once the highlights have caught up
-      else if (picked) muster(); // no light on the place of a piece that's in your hand
+      if (shifts.size) { clearTimeout(timer); if (settled(lit)) settle(); else timer = setTimeout(settle, 20); } // at once when the highlights came with it, as they do
+      else if (picked) afterwards(muster); // no light on the place of a piece that's in your hand; that can wait until you see it there
       if (!shifts.size && turned) muster();
       if (!shifts.size && turned && marked) { board.land(...at(marked), { still: true, from: from && at(from), man: standing().get(at(marked).map(Math.floor).join()) }); attention(true); }
     });
@@ -367,12 +381,16 @@ function start() {
   }
 
   let queued = false, listed = 0;
-  new MutationObserver(() => {
+  // What Rook has something to do with. The rest of the page changes all the time (an engine's lines, a chat) and isn't looked through for it.
+  const OURS = '.rk-board, .clock-component, .move-time-time, .main-line-ply, wc-chess-board, chess-board, #board.board';
+  const ours = (list) => list.some((m) => [...m.addedNodes].some((e) => e.nodeType === 1 && (e.matches(OURS) || (e.firstElementChild && e.querySelector(OURS)))) || [...m.removedNodes].some((e) => e.nodeType === 1 && (e.matches(OURS) || (e.firstElementChild && e.querySelector(OURS)))));
+  new MutationObserver((list) => {
     // Mutation callbacks run before paint, so a new clock is never seen undressed.
-    if (!queued) { queued = true; queueMicrotask(() => { queued = false; scan(); const n = plies(); if (n !== listed) { listed = n; for (const c of clocks.values()) c.draw(); } }); }
+    if (!queued && ours(list)) { queued = true; queueMicrotask(() => { queued = false; scan(); const n = plies(); if (n !== listed) { listed = n; for (const c of clocks.values()) c.draw(); } }); }
   }).observe(document, { subtree: true, childList: true });
 
-  setInterval(() => { timeControl(); stopwatches(); for (const c of clocks.values()) if (!c.watch) c.draw(); living?.attention(); }, 250);
+  every(250, () => { scan(); timeControl(); stopwatches(); for (const c of clocks.values()) if (!c.watch) c.draw(); });
+  every(250, () => living?.attention());
 
   // ---------------------------------------------------------------- the board's size
 
@@ -428,7 +446,11 @@ function start() {
   addEventListener('pointerover', (e) => {
     const link = e.target.closest?.('a.sidebar-link[href]');
     clearTimeout(heading);
-    if (link && !/log(in|out)|register/.test(link.pathname)) heading = setTimeout(() => ipcRenderer.send('site:heading', link.href), 40);
+    if (link && !/log(in|out)|register/.test(link.pathname)) heading = setTimeout(() => ipcRenderer.send('site:heading', link.href), 25);
+  }, { passive: true, capture: true });
+  addEventListener('pointerdown', (e) => { // you didn't wait for that: the time until you let go still counts
+    const link = e.button === 0 && e.target.closest?.('a.sidebar-link[href]');
+    if (link && !/log(in|out)|register/.test(link.pathname)) { clearTimeout(heading); ipcRenderer.send('site:heading', link.href); }
   }, { passive: true, capture: true });
 
   // ---------------------------------------------------------------- keys after a game
@@ -436,7 +458,7 @@ function start() {
   // N: the new-game page. R: review this game. Only once a game is over, and never while you're typing. These
   // open Rook's own things; Rook never presses chess.com's buttons for you.
   let overAt = 0;
-  setInterval(() => { overAt = isOver() ? overAt || performance.now() : 0; }, 200);
+  every(200, () => { overAt = isOver() ? overAt || performance.now() : 0; });
   addEventListener('keydown', (e) => {
     const key = e.key.toLowerCase();
     if (!e.isTrusted || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !['n', 'r'].includes(key)) return;
@@ -447,14 +469,14 @@ function start() {
   // ---------------------------------------------------------------- the game on this page
 
   function side(where) {
-    const box = `:is(.player-${where}, .player-row-${where}, .board-layout-${where})`;
+    const rows = document.querySelectorAll(`.player-${where}, .player-row-${where}, .board-layout-${where}`), of = (sel) => { for (const r of rows) { const e = r.querySelector(sel); if (e) return e.textContent.trim(); } return ''; }; // only there, not in the whole page
     const colour = (where === 'top') === whiteBelow() ? 'black' : 'white';
     const row = document.querySelector(`#board-layout-player-${where}`);
     const watch = clocks.get(row);
     return {
-      name: text(`${box} :is([data-test-element="user-tagline-username"], .cc-user-username-component)`),
-      rating: text(`${box} :is([class*="user-rating"], .rating-score-rating)`).replace(/\D/g, ''),
-      time: text(`.clock-${where} [role="timer"], .clock-${where} .clock-time-monospace, ${box} .move-time-content`) || (watch?.watch ? text('.rk-face', watch.face.root) : ''),
+      name: of('[data-test-element="user-tagline-username"], .cc-user-username-component'),
+      rating: of('[class*="user-rating"], .rating-score-rating').replace(/\D/g, ''),
+      time: text(`.clock-${where} [role="timer"], .clock-${where} .clock-time-monospace`) || of('.move-time-content') || (watch?.watch ? text('.rk-face', watch.face.root) : ''),
       turn: Boolean(document.querySelector(`.clock-${where}.clock-player-turn`)) || (canResign() && !document.querySelector('.clock-component') && turn() === colour),
     };
   }
@@ -484,5 +506,5 @@ function start() {
   }
 
   // Repeats even when nothing changed: Rook counts empty reports to tell when a game has gone.
-  setInterval(() => ipcRenderer.send('site:game', report()), 400);
+  every(400, () => ipcRenderer.send('site:game', report()));
 }

@@ -1,7 +1,7 @@
 {
   "name": "rook",
   "productName": "Rook",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "An unofficial Windows desktop client for chess.com: games as tabs, themes and board effects, deep statistics and Stockfish game reviews.",
   "main": "src/main.js",
   "private": true,

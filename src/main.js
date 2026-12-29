@@ -287,11 +287,26 @@ const ready = { play: null, link: null }; // entries loading or loaded out of si
 const sameUrl = (a, b) => { const n = (u) => u.replace(/[?#].*$/, '').replace(/\/$/, ''); return n(a) === n(b); };
 const canPrepare = () => !inGame() && os.freemem() > 2.5e9;
 
+const UNSAVED = /^\/(analysis|puzzles\/(rush|battle))\b/; // what you did there is only on the page, and Back has to find it
+/** A view you left earlier in which this page has been open before: its process still has the page's scripts, and opens it a third of a second sooner than a new one. */
+function reuse(url, about) {
+  const at = pathOf(url).replace(/\/$/, ''), entry = [...views.values()].find((e) => !e.game && !e.waiting && e.id !== active && e.id !== browseId && e.been?.has(at) && !UNSAVED.test(pathOf(urlOf(e)).replace(/^\/[a-z]{2}(?=\/)/, '')));
+  if (!entry) return null;
+  views.delete(entry.id); // under a new name, so that Back doesn't take it for the page it was
+  Object.assign(entry, about, { id: `v${++seq}`, lastUsed: Date.now(), back: null, next: null });
+  views.set(entry.id, entry);
+  entry.view.webContents.once('did-navigate', () => entry.view.webContents.navigationHistory.clear());
+  entry.view.webContents.loadURL(url).catch(() => {});
+  return entry;
+}
+
 function prepare(slot, url) {
   if (!isChess(url) || isGame(url) !== (slot === 'play') || !canPrepare()) return;
-  if ([...views.values()].some((e) => !e.game && sameUrl(e.wants ?? urlOf(e), url) && Date.now() - e.since < FRESH)) return;
+  // A page you left earlier is for going back to; a link opens it anew, as it does in a browser.
+  if ([...views.values()].some((e) => !e.game && (slot === 'play' || e.waiting) && sameUrl(e.wants ?? urlOf(e), url) && Date.now() - e.since < (slot === 'play' ? FRESH : 30e3))) return;
   if (ready[slot]) { const old = ready[slot]; ready[slot] = null; destroyEntry(old); }
-  const entry = createEntry(url, null, { waiting: slot, wants: url, shown: false, since: Date.now() });
+  const about = { waiting: slot, wants: url, shown: false, since: Date.now() };
+  const entry = (slot === 'link' && reuse(url, about)) || createEntry(url, null, about);
   entry.view.webContents.setAudioMuted(true);
   entry.view.webContents.once('did-fail-load', (_e, code, _d, _u, main) => { if (main && code !== -3 && entry.waiting) { ready[slot] = null; destroyEntry(entry); } });
   ready[slot] = entry;
@@ -300,7 +315,7 @@ function prepare(slot, url) {
 
 /** An open view that already shows `url`: one kept ready, or one you left a moment ago. */
 function readyFor(url) {
-  const entry = [...views.values()].find((e) => !e.game && e.id !== browseId && e.since && sameUrl(e.wants ?? urlOf(e), url) && Date.now() - e.since < FRESH);
+  const fits = [...views.values()].filter((e) => !e.game && e.id !== browseId && e.since && sameUrl(e.wants ?? urlOf(e), url) && Date.now() - e.since < FRESH), entry = fits.find((e) => e.waiting) ?? fits[0];
   if (!entry) return null;
   if (entry.waiting) { ready[entry.waiting] = null; entry.waiting = null; entry.wants = null; entry.view.webContents.setAudioMuted(false); }
   return entry;
@@ -475,7 +490,7 @@ function wireView(entry) {
 
   wc.on('dom-ready', () => wc.setZoomFactor(zoomNow || 1));
   for (const ev of ['did-navigate', 'did-navigate-in-page', 'did-start-loading', 'did-stop-loading', 'page-title-updated']) wc.on(ev, () => sendNav(entry));
-  wc.on('did-navigate', () => { entry.since = Date.now(); if (!entry.waiting) entry.next = null; });
+  wc.on('did-navigate', (_e, url) => { (entry.been ??= new Set()).add(pathOf(url).replace(/\/$/, '')); entry.since = Date.now(); if (!entry.waiting) entry.next = null; });
   wc.on('did-stop-loading', () => { if (entry.id === active) { checkAccount(wc); prepareSoon(); } });
   wc.on('before-input-event', onKey);
 }
@@ -729,17 +744,17 @@ const UNSURE = 6; // reports, a little over two seconds
 const isLive = (e) => (isPlaying(e) && !isBot(e) && !isDaily(e)) || e.unsure >= UNSURE;
 const inGame = () => [...views.values()].some(isLive);
 /** What Discord may show: the kind of thing you're doing, not who against, and nothing while Rook sits in the tray. */
-const ACTIVITIES = [[/^\/(puzzles|puzzle)\b/, 'Solving puzzles'], [/^\/analysis\b/, 'Analysing'], [/^\/(lessons|learn|courses|openings|practice|endgames|vision|drills)\b/, 'Learning'], [/^\/(tv|events|watch|streamers|videos)\b/, 'Watching chess']];
+const ACTIVITIES = [[/^\/(puzzles|puzzle)\b/, 'solving puzzles'], [/^\/analysis\b/, 'analysing a game'], [/^\/(lessons|learn|courses|openings|practice|endgames|vision|drills)\b/, 'learning'], [/^\/(tv|events|watch|streamers|videos)\b/, 'watching games']];
 const discord = createDiscord({
   enabled: () => Boolean(store.get('discord')),
   doing() {
     const all = [...views.values()], shown = views.get(active), on = (e) => isPlaying(e) && !e.game.pending && !isDaily(e);
     const e = shown && on(shown) ? shown : all.find(on);
-    if (e) return { details: isBot(e) ? 'Playing the computer' : 'Playing a live game', state: `As ${e.game.white ? 'White' : 'Black'}`, since: e.game.began };
+    if (e) return { what: `${isBot(e) ? 'playing the computer' : 'playing a live game'} as ${e.game.white ? 'White' : 'Black'}`, since: e.game.began };
     if (!win?.isVisible()) return null;
-    if (page) return { details: 'Looking back at games' };
+    if (page) return { what: 'looking back at games' };
     const path = shown ? pathOf(urlOf(shown)).replace(/^\/[a-z]{2}(?=\/)/, '') : '';
-    return { details: shown && isPlaying(shown) ? 'Playing a daily game' : ACTIVITIES.find(([re]) => re.test(path))?.[1] ?? 'Between games' };
+    return { what: shown && isPlaying(shown) ? 'playing a daily game' : ACTIVITIES.find(([re]) => re.test(path))?.[1] ?? 'between games' };
   },
 });
 /** Reviews, evaluations and your opening results stay shut while a live game is on. */

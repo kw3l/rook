@@ -191,12 +191,14 @@ function goPly(rv, root, to) {
     const look = boardLook();
     const before = menOf(r.moves[step - 2]?.fen ?? r.start), to = index(m.uci.slice(2, 4)), gone = m.san.includes('x') ? before.get(to) ?? (m.fen.split(' ')[1] === 'w' ? 'P' : 'p') : null; // a pawn that passed by stood beside it
     const face = (p) => `https://images.chesscomfiles.com/chess-themes/pieces/${set}/150/${p === p.toUpperCase() ? 'w' : 'b'}${p.toLowerCase()}.png`;
-    rv.living?.land(x + 0.5, y + 0.5, { still: !forward, from: [fx + 0.5, fy + 0.5], took: gone && { src: face(gone), at: before.get(to) ? null : [x + 0.5, fy + 0.5] }, src: face(before.get(index(m.uci.slice(0, 2))) ?? 'P'), sliding: motionOn(), el: [...men.children].find((e) => e.className !== 'gone' && Number(e.dataset.sq) === to),
+    const at = (sq) => [...men.children].find((e) => e.className !== 'gone' && Number(e.dataset.sq) === sq), side = m.san.startsWith('O-O') && (m.san.startsWith('O-O-O') ? [to - 2, to + 1] : [to + 1, to - 1]), rook = side && at(side[1]); // the rook that castles with him: from, to
+    const mid = (sq) => place(sq).map((v) => v + 0.5), also = rook ? { el: rook, src: rook.src, from: mid(side[0]), x: mid(side[1])[0], y: mid(side[1])[1], man: `${rook.dataset.p === 'R' ? 'w' : 'b'}r` } : null;
+    rv.living?.land(x + 0.5, y + 0.5, { also, becomes: m.uci.length > 4 ? face(menOf(m.fen).get(to)) : null, still: !forward, from: [fx + 0.5, fy + 0.5], took: gone && { src: face(gone), at: before.get(to) ? null : [x + 0.5, fy + 0.5] }, src: face(before.get(index(m.uci.slice(0, 2))) ?? 'P'), sliding: motionOn(), el: at(to),
       man: men8.get(`${x},${y}`), reach: look.fx.reach === 'dots' ? RookBoards.sees(men8.get(`${x},${y}`), x, y, men8, !rv.flipped) : null });
     clearTimeout(rv.arrives); rv.arrives = setTimeout(() => { for (const el of men.querySelectorAll('.gone')) el.remove(); rv.living?.hit(); }, SLIDE);
   } else rv.living?.clear();
   const king = m && /[+#]/.test(m.san) && [...menOf(m.fen)].find(([, p]) => p === (m.fen.split(' ')[1] === 'w' ? 'K' : 'k'));
-  rv.living?.check(king ? place(king[0]).map((v) => v + 0.5) : null, Boolean(m?.san.includes('#')), false, king ? RookBoards.checkers(...place(king[0]), men8, !rv.flipped) : null);
+  rv.living?.check(king ? place(king[0]).map((v) => v + 0.5) : null, Boolean(m?.san.includes('#')), false, king ? RookBoards.checkers(...place(king[0]), men8, !rv.flipped) : null, { falls: king ? [...men.children].find((e) => e.className !== 'gone' && Number(e.dataset.sq) === king[0]) : null });
   // After a slip, show what was better.
   const slip = m && ['blunder', 'mistake', 'inaccuracy'].includes(m.mark) && m.bestUci;
   $('.arrow', root).innerHTML = slip ? arrow(place(index(m.bestUci.slice(0, 2))), place(index(m.bestUci.slice(2, 4)))) : '';

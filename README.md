@@ -43,29 +43,29 @@ One click changes all of it, in chess.com's pages and in Rook's own. One more gi
 ## Boards that show the move
 
 The boards are plain: two flat colours and nothing drawn on them. When a piece moves, it leaves a soft trail and lands in
-the theme's light, a captured one breaks or fades, a king in check lights up, and the room dims at checkmate. About a second
-later the board is still again.
+the theme's light. The piece you hold lifts off the board and casts a shadow, a captured one topples, breaks or dissolves, a
+king in check lights up, and at checkmate the king falls. About a second later the board is still again.
 
 ![Six of the boards in the same position](docs/boards.webp)
 
 It works on every board, chess.com's own included, where the effects take the colour of that board's highlights. Everything
 fades in and out, also when the next move comes early.
 
-![The Effects tab, with a small board that plays each effect as you choose it](docs/effects.webp)
+![A rook takes a pawn, which topples off its square. Beside it the Effects tab, with a small board that plays each effect as you choose it](docs/effects.webp)
 
 Pick one of eight sets, then change any part of it: the piece you hold, the trail, the landing, captures, check, checkmate,
 whose turn it is and the last move. Each has its own styles and strength, and a small board plays your choice right away.
 
-A king in check isn't marked while you play a person, and one switch keeps live games free of effects altogether. Rook never
-moves or animates chess.com's pieces, so dragging is chess.com's own.
+A king in check isn't marked while you play a person, and one switch keeps live games free of effects altogether. The 3D
+pieces are drawn over the board: dragging and dropping stay chess.com's own, and the piece is always exactly at your pointer.
 
 ### Cinema
 
 <picture><source type="image/avif" srcset="docs/cinema.avif"><img src="docs/cinema.webp" width="960" alt="The end of Anderssen's Immortal Game of 1851 played as a film on Rook's own board: a lamp follows the moves through a dark room, the white queen is taken and breaks into solid pieces, and at checkmate the king falls over in red light"></picture>
 
 The lights go down, and a lamp goes where the game goes. Every piece lands in its own colour and throws the shadows of the
-pieces around it. A captured piece breaks the way it was taken: a bishop cuts it in two, a rook drives it along the line, a
-queen leaves dust. Check puts a red light on the king, and checkmate leaves only that one on. Choose the **Noir** theme, or
+pieces around it. Each piece captures in its own way: a pawn topples the other, a knight shatters it, a bishop cuts it in two,
+a queen dissolves it. Check puts a red light on the king, and checkmate leaves only that one on. Choose the **Noir** theme, or
 the **Cinema** set on any board.
 
 In a [review](#game-reviews), press **Film** and the game plays by itself on your own board, with smoke behind it and a camera
@@ -101,12 +101,15 @@ stopwatch for each side.
   notifies you.
 - **Nothing gets in the way.** In a live game Rook holds back alerts about daily games and closes its own panels. Back
   does nothing, and reloading takes two presses.
-- **Pages are ready before you ask.** Rook opens the new-game page out of sight. On the PC it was built on, it shows in about
-  0.2 seconds instead of 0.5.
+- **Moves land sooner.** On the PC it was built on, a clicked move is on its square after about 0.1 seconds. chess.com's own
+  slide takes about 0.18 in a plain browser. Picking up and dragging a piece is as quick as it is there.
+- **Pages are ready before you ask.** Rook opens the new-game page out of sight, and starts on other pages while you point at
+  their link. On that same PC the new-game page shows in 0.2 to 0.3 seconds instead of 0.5.
 - **Everything grows with the window.** Text, clocks and menus keep their proportions on a big screen. Drag the board's
   bottom right corner to make it smaller; double-click the corner for full size.
 - **One key to the next game.** After a game, N starts a new one and R reviews it.
-- **On Discord, if you like.** Switch it on in Settings and your profile shows that you're playing in Rook, never who against.
+- **On Discord, if you like.** Switch it on in Settings and your profile shows that you're playing chess, with a link to Rook.
+  Never who against.
 
 ## Statistics
 
@@ -186,7 +189,7 @@ installed until you press it, and never during a live game.
 | Sakura | Soft pink | Blossom | Outline |
 | Ember | Burnt orange | Clay | Level |
 | Glacier | Pale ice blue | Ice | Seconds |
-| Royal | Violet, with a gold accent | Violet | Duo |
+| Royal | Violet, lit in lilac | Violet | Duo |
 | Neon | Indigo, with a hot pink accent | Indigo | Frame |
 | Garnet | Wine red | Garnet | Key |
 | Noir | Black and white, with one red | Noir | Glow |
@@ -224,8 +227,9 @@ On a day you use it, Rook also fetches one empty file from this repository, and 
 often each was fetched, which shows how many people use Rook. There is no ID, no name and nothing about your games or
 your PC in it, and you can switch it off under Settings → App → Count me as a user.
 
-If you switch it on, Rook tells the Discord app on your PC what you're doing: playing, solving puzzles or learning, never who
-against or how it's going. It's off until you do, under Settings.
+If you switch it on, Rook tells the Discord app on your PC that it's chess and what you're doing: playing (and which colour),
+solving puzzles or learning. Never who against or how it's going. The card links to this repository. It's off until you switch
+it on, under Settings.
 
 Common ads and trackers are blocked by default; you can switch that off in Settings.
 

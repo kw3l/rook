@@ -202,7 +202,7 @@ function openPicker(well) {
 const ROWS = { // what each effect may be tuned by besides its strength, and in which styles
   trail: [['width', 'Width', 40, 200, ['glide', 'thread', 'line']], ['stay', 'What stays', 0, 200, ['glide', 'thread', 'blur', 'path', 'line']]],
 };
-const AMOUNT = { light: 'lightAmt', hold: 'holdAmt', trail: 'trailAmt', land: 'landAmt', capture: 'captureAmt', check: 'checkAmt', turn: 'turnAmt', tiles: 'tilesAmt', fly: 'flyAmt', camera: 'cameraAmt', squares: 'squaresAmt' };
+const AMOUNT = { light: 'lightAmt', hold: 'holdAmt', trail: 'trailAmt', land: 'landAmt', capture: 'captureAmt', check: 'checkAmt', turn: 'turnAmt', tiles: 'tilesAmt', fly: 'flyAmt', carry: 'carryAmt', camera: 'cameraAmt', squares: 'squaresAmt' };
 function wireEffects() {
   const { choices, sets, ranges } = state.looks.effects;
   const knob = (key, name, lo, hi, of = '') => `<label class="knob" data-in="${of}"><span>${name}</span><input type="range" data-slide="fx.${key}" min="${lo}" max="${hi}" step="5"><output></output></label>`;
@@ -221,6 +221,11 @@ function syncEffects() {
   const same = (a, b) => Object.keys(b).every((k) => k === 'color' || a[k] === b[k]);
   const t = themeNow(), its = same(fx, t.fx) && fx.color === t.fx.color;
   for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', String(!its && same(fx, sets.find((s) => s.id === b.dataset.set).fx)));
+  const own = !state.settings.fxShared && state.settings.fx; // the ones you had on every theme
+  if (Boolean(own) !== Boolean($('#fx-mine'))) {
+    if (own) { $('#fx-sets').insertAdjacentHTML('beforeend', '<button id="fx-mine" title="The effects you had on every theme">My own</button>'); $('#fx-mine').onclick = () => { changeFx({ ...state.settings.fx }, 'all'); drawBoards(); }; } else $('#fx-mine').remove();
+  }
+  $('#fx-mine')?.setAttribute('aria-pressed', String(!its && same(fx, own) && fx.color === own.color));
   for (const row of document.querySelectorAll('[data-effect]')) {
     const now = fx[row.dataset.effect];
     for (const b of row.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', String(b.dataset.style === now));
@@ -244,6 +249,7 @@ const N = 6, SCENES = {
 const TAKERS = [{ man: 'wq', from: [1.5, 3.5] }, { man: 'wn', from: [1.5, 2.5] }, { man: 'wr', from: [3.5, 3.5] }, { man: 'wb', from: [1.5, 3.5] }, { man: 'wp', from: [2.5, 2.5] }, { man: 'wk', from: [2.5, 2.5], alone: true }].map((s) => ({ to: [3.5, 1.5], took: 'bn', ...s }));
 let taker = -1;
 SCENES.hold = { man: 'wq', from: [1.5, 2.5], to: [3.5, .5], took: 'bn', holds: 1900 };
+SCENES.carry = { man: 'wn', from: [1.5, 3.5], to: [3.5, 2.5], carries: 1300 };
 SCENES.squares = SCENES.trail;
 SCENES.tone = SCENES.capture;
 SCENES.reach = SCENES.tiles = SCENES.fly = SCENES.depth = SCENES.land;
@@ -258,7 +264,7 @@ function playDemo(show = played) {
   soonDemo = setTimeout(() => {
     if (!demo) return;
     const { board, men, marks } = demo, s = played === 'capture' ? TAKERS[taker = (taker + 1) % TAKERS.length] : SCENES[played], look = boardLook(), img = (man) => pieceImg(man);
-    demo.run?.cancel(); clearTimeout(demo.wait);
+    demo.run?.cancel(); clearTimeout(demo.wait); demo.step = null; board.drop();
     const place = (e, man, at) => { e.hidden = !man; if (man) { e.src = img(man); e.style.transform = `translate(${(at[0] - .5) * 100}%, ${(at[1] - .5) * 100}%)`; } };
     board.setLook(look); board.clear(); board.check(null); board.turn(null);
     place(men[0], s.took, s.to); place(men[1], !s.alone && 'bk', KING); place(men[2], s.man, s.to);
@@ -269,7 +275,7 @@ function playDemo(show = played) {
     const cell = (p) => p.map(Math.floor), men8 = new Map([[String(cell(KING)), 'bk'], [String(cell(s.to)), s.man]]);
     const how = { man: s.man, reach: look.fx.reach === 'dots' ? RookBoards.sees(s.man, ...cell(s.to), men8) : null, from: s.from, took: s.took ? { src: img(s.took) } : null, src: img(s.man) };
     const light = () => marks.forEach((m, i) => { m.getAnimations().forEach((a) => a.cancel()); m.animate({ opacity: [0, getComputedStyle(m).opacity] }, { duration: 220, delay: i * 90, easing: 'ease-out', fill: 'backwards' }); });
-    const land = () => { men[0].hidden = true; board.hit(); if (s.check) board.check(KING, Boolean(s.mate), false, RookBoards.checkers(...cell(KING), men8)); if (s.turn || s.check || played === 'turn') board.turn('top'); };
+    const land = () => { men[0].hidden = true; board.hit(); if (s.check) board.check(KING, Boolean(s.mate), false, RookBoards.checkers(...cell(KING), men8), { falls: s.mate ? men[1] : null }); if (s.turn || s.check || played === 'turn') board.turn('top'); };
     if (!motionOn()) { board.land(...s.to, { ...how, still: true }); land(); return; }
     const spot = (p) => `translate(${(p[0] - .5) * 100}%, ${(p[1] - .5) * 100}%)`;
     const go = () => {
@@ -281,6 +287,22 @@ function playDemo(show = played) {
       for (const m of marks) m.style.visibility = '';
       light();
     };
+    if (s.carries) { // around with it, and down
+      for (const m of marks) m.style.visibility = 'hidden';
+      stand(null); men[2].style.transform = spot(s.from); board.hold(...s.from, { man: s.man, el: men[2], src: img(s.man) });
+      const since = performance.now(), mine = demo;
+      const step = () => {
+        if (demo !== mine || mine.step !== step) return;
+        const u = Math.min(1, (performance.now() - since) / s.carries), a = u * u * (3 - 2 * u), p = [s.from[0] + (s.to[0] - s.from[0]) * a + .9 * Math.sin(2 * Math.PI * a), s.from[1] + (s.to[1] - s.from[1]) * a - 1.1 * Math.sin(Math.PI * a)];
+        men[2].style.transform = spot(p); board.to(...p);
+        if (u < 1) { requestAnimationFrame(step); return; }
+        men[2].style.transform = spot(s.to); stand(s.to);
+        for (const m of marks) m.style.visibility = '';
+        board.land(...s.to, { ...how, el: men[2] }); light(); land();
+      };
+      demo.step = step; requestAnimationFrame(step);
+      return;
+    }
     if (!s.holds || look.fx.hold === 'off') { go(); return; }
     men[2].style.transform = spot(s.from); // held for a moment first
     for (const m of marks) m.style.visibility = 'hidden';
